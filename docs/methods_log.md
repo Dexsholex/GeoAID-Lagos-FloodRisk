@@ -1506,7 +1506,7 @@ therefore cannot plot schools, health facilities or roads. This must be
 corrected in NB09 before FR06 and the click-to-query capability can be
 implemented.
 
-### Remediation plan (in scope for MSc submission)
+### Remediation plan (in scope for MIT submission)
 1. NB09: retain longitude and latitude columns in exposure CSV exports
 2. Dashboard: multiple basemap layers (CartoDB dark, OpenStreetMap,
    Esri World Imagery) with layer control. OSM shows street grid and
@@ -1574,7 +1574,7 @@ therefore cannot plot schools, health facilities or roads. This must be
 corrected in NB09 before FR06 and the click-to-query capability can be
 implemented.
 
-### Remediation plan (in scope for MSc submission)
+### Remediation plan (in scope for MIT submission)
 1. NB09: retain longitude and latitude columns in exposure CSV exports
 2. Dashboard: multiple basemap layers (CartoDB dark, OpenStreetMap,
    Esri World Imagery) with layer control. OSM shows street grid and

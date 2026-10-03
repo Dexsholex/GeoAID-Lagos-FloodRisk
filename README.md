@@ -6,7 +6,7 @@ GeoAID is an open, reproducible flood susceptibility and disaster intelligence s
 
 **Live dashboard:** [geoaid-lagos-flood.streamlit.app](https://geoaid-lagos-flood.streamlit.app)
 
-Built as an MSc dissertation project (Information Technology, AI Specialisation) at Miva Open University, and currently being developed into a peer-reviewed manuscript.
+Built as a Master of Information Technology (MIT) dissertation project, AI specialisation, at Miva Open University, and currently being developed into a peer-reviewed manuscript.
 
 ---
 
@@ -100,7 +100,7 @@ Full detail, including every correction and its cause, is in [`docs/methods_log.
 
 If referencing this work, please cite:
 
-> Oyinloye, O. A. (2026). *Development of a Geospatial Disaster Intelligence Framework for Urban Flood Risk Management.* MSc Dissertation, Department of Information Technology, School of Computing, Miva Open University, Abuja, Nigeria.
+> Oyinloye, O. A. (2026). *Development of a Geospatial Disaster Intelligence Framework for Urban Flood Risk Management.* MIT Dissertation, Department of Information Technology, School of Computing, Miva Open University, Abuja, Nigeria.
 
 A peer-reviewed manuscript based on this work is currently in preparation.
 

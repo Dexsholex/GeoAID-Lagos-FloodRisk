@@ -308,7 +308,7 @@ def boot_sequence():
         return
     lines = [
         ("$ geoaid --init --lga=amuwo_odofin", ""),
-        ("[OK] loading random_forest.pkl ................ 0.798 ROC-AUC", ""),
+        ("[OK] loading random_forest.pkl ................ 0.798 ROC-AUC (random split)", ""),
         ("[OK] loading flood_risk_tiers.tif .............. 13,022 px", ""),
         ("[OK] building TreeExplainer ..................... 14 features", ""),
         ("[..] establishing GEE session (ee-festac) .......", "dim"),
@@ -465,7 +465,7 @@ st.markdown(f"""
     </span>
     <div class="geo-title">GeoAID // Amuwo Odofin Flood Intelligence</div>
     <div class="geo-subtitle">Geospatial AI-enabled Disaster Intelligence — Structural Susceptibility · Rainfall Activation · Exposure Assessment</div>
-    <div class="geo-subtitle" style="margin-top:6px;">Session time: {now_utc} · Random Forest (14 features) · Miva Open University MSc Project</div>
+    <div class="geo-subtitle" style="margin-top:6px;">Session time: {now_utc} · Random Forest (14 features) · Miva Open University MIT Project</div>
 </div>
 """, unsafe_allow_html=True)
 
@@ -495,7 +495,7 @@ row2 = st.columns(2)
 cols = list(row1) + list(row2)
 
 metrics = [
-    (cols[0], "MODEL ROC-AUC", "0.798", "Random Forest · 14 features"),
+    (cols[0], "SPATIAL CV ROC-AUC", "0.642", "Random split 0.798 · screening use"),
     (cols[1], "POP. AT RISK", f"{at_risk_pop:,.0f}",
      f"{at_risk_pop/total_pop*100:.1f}% of {total_pop:,.0f}"),
     (cols[2], "SCHOOLS EXPOSED", f"{schools_at_risk} / {len(schools_df)}",
