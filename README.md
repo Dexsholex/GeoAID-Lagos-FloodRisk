@@ -82,6 +82,47 @@ streamlit run dashboard/app.py
 
 Full detail, including every correction and its cause, is in [`docs/methods_log.md`](docs/methods_log.md).
 
+## Reproducing the results
+
+Run the notebooks in order. Where you can start depends on what you have:
+
+- **NB01–NB05 and NB09** use Google Earth Engine. Each calls `ee.Initialize(project='ee-festac')`; change this to your own Earth Engine project.
+- **NB06** reads the raw GeoTIFFs that NB02–NB04b export to Google Drive. These are not in the repository.
+- **NB07 and NB08** need only what is in the repository: `data/feature_matrix.csv`, `data/resampled/` and `models/`.
+
+NB06, NB08 and NB09 look for the project at `~/GeoAID_Project`. Clone the repository there, or edit `PROJECT_DIR` at the top of each notebook. NB07 falls back to the repository root.
+
+**Environment.** The results were reproduced in December 2026 with Python 3.14 on Windows and the package versions below. Other versions can give slightly different numbers (see the end of this section).
+
+```bash
+python -m venv .venv
+source .venv/bin/activate        # Windows: .venv\Scripts\activate
+pip install scikit-learn==1.7.2 xgboost==3.2.0 pandas==2.3.3 joblib rasterio matplotlib shap earthengine-api notebook ipykernel
+python -m ipykernel install --user --name geoaid --display-name "GeoAID (pinned)"
+jupyter notebook
+```
+
+In Jupyter, choose the **GeoAID (pinned)** kernel before running a notebook.
+
+This covers NB05, NB07 and NB08. `shap` 0.49.1, the version in `requirements.txt`, has no build for Python 3.14, so the latest `shap` is installed; NB08 has not been re-checked with it. The other notebooks also need `geemap`, `geopandas`, `seaborn`, `shapely` and `statsmodels`.
+
+**What reproduces**
+
+| Result | Reproduced |
+|---|---|
+| SAR flood inventory (NB05): flood pixels per event, the 10,208-pixel composite and all 10,000 training points | Exactly (Earth Engine, December 2026) |
+| Logistic regression and Random Forest: random split, spatial cross-validation, Random Forest OOB score | Exactly |
+| Flood probability map and risk tiers | Exactly, compared with `outputs/flood_probability_map.tif` and `outputs/flood_risk_tiers.tif` |
+| XGBoost | Close, not exact. XGBoost's result depends on the number of CPU threads, so it cannot be re-created bit for bit. On an 8-thread machine the retrained scores were within 0.006 of the logged values; `models/xgboost.pkl` itself gives the logged scores |
+
+Spatial cross-validation splits the extent of the sample points into a 5 x 5 grid. The 21 blocks that contain points are shuffled with seed 42 and dealt into five folds.
+
+Re-running is safe. NB05 (`RUN_EXPORTS`) and NB07 (`SAVE_OUTPUTS`) write nothing unless you set these to `True`, so the models and outputs used by the dashboard stay unchanged.
+
+Two version effects are worth knowing. With scikit-learn 1.9.1, the Random Forest grows slightly different trees (ROC-AUC 0.7956 rather than 0.7979). With pandas 3.1.2, a few points near block edges fall into different blocks, which shifts the spatial cross-validation scores slightly.
+
+NB05 and NB07 were restored in December 2026. The NB05 first committed here was an intermediate version, from before the water-mask and label fixes described in the methods log, and NB07 was an empty file. Both now reproduce the logged results.
+
 ## Known limitations
 
 - Structural susceptibility is not a flood forecast. It classifies where terrain, land cover, and drainage conditions make flooding structurally more likely, not when a specific event will occur.
