@@ -1824,3 +1824,73 @@ GEE live rainfall requires a service account credential in Streamlit
 secrets to function on the hosted instance; the app degrades gracefully
 to a cached-state warning until that is configured.
 
+---
+
+## Re-run and Corrections — Logged December 2026
+
+NB05 and NB07 were re-run in December 2026 to check the logged results.
+NB05 reproduced the per-event flood pixels, the 10,208-pixel composite and
+all 10,000 training points exactly. NB07 reproduced Logistic Regression
+and Random Forest exactly (XGBoost within 0.006; see the README). Both
+notebooks were restored in the repository: the NB05 committed earlier was
+an intermediate version, and NB07 was an empty file.
+
+The re-run also showed that some explanations recorded above were
+incomplete or wrong. Those entries are left as written and corrected here.
+
+### First attempt (97.7%): how it happened
+Re-running the first attempt reproduced 97.7%. The backscatter-change
+histogram for each event has one peak near 0 dB, not two, so Otsu had no
+second group to separate and cut close to the peak. Thresholds ranged
+from -2.12 to +1.12 dB and flagged 17% to 80% of the LGA per event, and
+the union of the four events covered 97.7%. The entry above blames the
+40-day window. The re-run did not test the window on its own, but the
+Otsu thresholds alone explain the result.
+
+### Second attempt (34.6%, labels on water): corrected root cause
+The June 2026 note blames a JRC threshold of 50% that was too
+permissive. The re-run shows a different cause. The JRC occurrence band
+has no value where water was never observed, and
+`updateMask(occurrence.lt(50))` treats a missing value as masked. Every
+never-wet pixel was dropped, so only 6,715 of the LGA's 197,141 pixels
+were analysed, all on wet margins. The 34.63% was a share of those 6,715
+pixels (1.18% of the LGA). The final mask fills the gap first:
+`occurrence.unmask(0).lt(5)` keeps never-wet land and excludes any pixel
+seen as water in 5% or more of observations.
+
+### Final run: the 2.0 dB floor makes every decision
+A pixel is flooded when its backscatter drop exceeds both the Otsu
+threshold and 2.0 dB. All four Otsu thresholds in the final run (+0.06,
+-1.06, +0.44, -0.19 dB) are below 2.0 dB, so the floor is the binding
+threshold for every pixel and Otsu has no effect on the final labels.
+The method is in effect a fixed 2.0 dB change threshold inside the land
+mask.
+
+### Smaller corrections
+- "Total urban land pixels: 197,141" in the rebuilt NB05 entry is the
+  LGA total. The land mask holds 140,919 pixels in the re-run (140,630
+  logged). The composite is 7.24% of the land mask and 5.18% of the LGA.
+- The speckle filter is a 3x3 focal mean in linear scale, not a Refined
+  Lee filter. The restored NB05 names it as a 3x3 mean.
+- The Gini importances in the NB07 entry (ndvi 0.159 ...) come from the
+  15-feature model. The final 14-feature Random Forest gives ndvi 0.167,
+  distance_to_drainage 0.102, elevation 0.100, soil_permeability 0.093,
+  curvature 0.091, aspect 0.090, twi 0.089, slope 0.088,
+  flow_accumulation 0.061, lulc 0.041, and 0.021 or less for each
+  rainfall feature.
+
+### Duplicate feature rows and the random-split gap
+40.6% of the 8,839 cleaned samples share an identical 14-feature vector
+with at least one other sample, because 30 m sample points were drawn
+from features resampled to 100 m. There are 6,749 distinct vectors, and
+345 of them carry both labels. In the 70:30 random split, 32.4% of test
+points have an exact twin in the training set. This is part of why the
+random split scores Random Forest higher than spatial cross-validation
+does (ROC-AUC 0.798 vs 0.642), and why the spatial figure is the one to
+report. Logistic Regression, which cannot memorise twins, barely moves
+(0.643 vs 0.639).
+
+### Spatial cross-validation fold rule (recovered)
+The extent of the sample points is split into a 5 x 5 grid. The 21
+blocks that contain points are shuffled with seed 42 and dealt into five
+folds in turn. The scaler is refit inside each fold.
