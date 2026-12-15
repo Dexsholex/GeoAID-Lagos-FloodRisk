@@ -30,7 +30,7 @@ GeoAID is structured as three layers, each answering a distinct question:
 - **Honest evaluation:** Under 5-fold spatial cross-validation (blocks held out, not random pixels), ROC-AUC falls to 0.642 — reported and explained, not concealed
 - **Explainability:** SHAP identifies vegetation cover (NDVI) as the dominant driver of flood susceptibility, independently confirmed by the model's own feature importance
 - **Exposure:** 229,402 residents (51.6% of the LGA's population), 16 of 35 schools, 55 of 102 health facilities, and 148 of 208 major roads fall within High or Very High risk zones
-- **Data integrity:** An early SAR-derived flood inventory misclassified 97.7% of the study area as flooded due to permanent-water contamination; diagnosed and corrected to a physically credible 5.18%, documented in full in `docs/methods_log.md`
+- **Data integrity:** An early SAR-derived flood inventory labelled 97.7% of the study area as flooded, and a second attempt placed its labels on lagoon and creek margins; both were diagnosed and corrected to a physically credible 5.18%, documented in full in `docs/methods_log.md` (with corrections from a December 2026 re-run)
 
 ## Repository structure
 
