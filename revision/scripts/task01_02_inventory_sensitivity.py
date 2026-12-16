@@ -1,6 +1,7 @@
 """Task 1 (flood inventory documentation and per-event figures) and Task 2
 (label sensitivity: 1.5 dB, 3.0 dB, leave-one-event-out)."""
 import io, json, os
+from matplotlib.colors import ListedColormap
 RUN_T1 = os.environ.get('RUN_T1', '1') == '1'   # Task 1 outputs (table, figures)
 import numpy as np
 import pandas as pd
@@ -83,8 +84,9 @@ for k in (EVENTS if RUN_T1 else []):
         im = ax.imshow(arr, cmap='gray', vmin=-22, vmax=2, extent=ext); ax.set_title(ttl, fontsize=8, loc='left')
         plt.colorbar(im, ax=ax, fraction=0.035, label='σ⁰ VV (dB), 3x3 mean')
     axs[2].imshow(np.where(np.isfinite(A), 0.92, np.nan), cmap='gray', vmin=0, vmax=1, extent=ext)
-    axs[2].imshow(np.where(F == 1, 1, np.nan), cmap='autumn', vmin=0, vmax=1, extent=ext, interpolation='nearest')
-    axs[2].set_title(f'Detected flood pixels: {int(np.nansum(F == 1)):,} (2.0 dB floor, eligible land)', fontsize=8, loc='left')
+    axs[2].imshow(np.where(F == 1, 1, np.nan), cmap=ListedColormap(['#0b3d91']), vmin=0, vmax=1, extent=ext, interpolation='nearest')
+    n_ee = int(rows[k - 1]['Flood pixels (Otsu AND 2 dB)'])
+    axs[2].set_title(f'Flood pixels: {n_ee:,} (2.0 dB floor, eligible land; Earth Engine count at 30 m)', fontsize=8, loc='left')
     for ax in axs:
         outline(ax); ax.set_aspect(1 / np.cos(np.radians(6.46))); ax.tick_params(labelsize=6)
         ax.set_xlabel('Longitude (°E)', fontsize=7)
@@ -94,8 +96,10 @@ for k in (EVENTS if RUN_T1 else []):
     axs[2].annotate('N', xy=(0.93, 0.95), xytext=(0.93, 0.84), xycoords='axes fraction',
                     arrowprops=dict(arrowstyle='-|>'), ha='center', fontweight='bold')
     fig.suptitle(f'{EVENTS[k][4]}: Sentinel-1 GRD IW, WGS 84, 30 m', fontsize=9, x=0.01, ha='left')
-    plt.tight_layout(); plt.savefig(f'{FIG}/sar_event_{k}.png', dpi=300); plt.close()
+    plt.tight_layout(); plt.savefig(f'{FIG}/sar_event_{k}.png', dpi=300, bbox_inches='tight'); plt.close()
 
+if os.environ.get('RUN_T2', '1') != '1':
+    raise SystemExit   # figures only
 # ── Task 2: label sensitivity ──────────────────────────────────────────────
 VARIANTS = {'Baseline 2.0 dB (published)': (2.0, [1, 2, 3, 4]),
             '(a) 1.5 dB': (1.5, [1, 2, 3, 4]), '(b) 3.0 dB': (3.0, [1, 2, 3, 4]),

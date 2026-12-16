@@ -21,7 +21,7 @@ Surprises:
 ---
 
 ## Task 1. Flood inventory
-Table: `tables/task1_events.csv` (scene IDs, dates, pass, relative orbit, polarisation, threshold, flood pixels). Notes: `tables/task1_inventory_notes.json`. Figures: `figures/sar_event_{1..4}.png`.
+Table: `tables/task1_events.csv` (scene IDs, dates, pass, relative orbit, polarisation, threshold, flood pixels). Notes: `tables/task1_inventory_notes.json`. Figures: `figures/sar_event_{1..4}.png` (pre VV, post VV, flood pixels; the panel title gives the Earth Engine count, the same as the table).
 
 | Event | Orbits | Otsu (dB) | Flood px (Otsu AND 2 dB) |
 |---|---|---|---|
@@ -113,14 +113,16 @@ Tables: `task5a_vif.csv`, `task5a_spearman_matrix.csv`, `task5a_high_rho_pairs.c
 - Fold sizes: 1,194 / 1,852 / 2,287 / 1,660 / 1,846.
 - Flood share per fold: 58.5 / 49.0 / 51.9 / 39.2 / 54.8%.
 
-| Model | ROC-AUC (mean ± SD) | Recall | F1 | Brier |
-|---|---|---|---|---|
-| LR | 0.639 ± 0.030 | 0.643 | 0.600 | 0.231 |
-| RF | 0.642 ± 0.018 | 0.368 | 0.445 | 0.239 |
-| XGB | 0.624 ± 0.019 | | | 0.254 |
-| NDVI-only | 0.638 ± 0.033 | | | |
-| Elevation-only | 0.561 ± 0.031 | | | |
-| No-skill prior | 0.500 | | | |
+| Model | ROC-AUC (mean ± SD) | Precision | Recall | Specificity | F1 | Brier |
+|---|---|---|---|---|---|---|
+| LR | 0.639 ± 0.030 | 0.584 | 0.643 | 0.516 | 0.600 | 0.231 |
+| RF | 0.642 ± 0.018 | 0.620 | 0.368 | 0.761 | 0.445 | 0.239 |
+| XGB | 0.624 ± 0.019 | 0.591 | 0.438 | 0.688 | 0.491 | 0.254 |
+| NDVI-only | 0.638 ± 0.033 | 0.580 | 0.702 | 0.466 | 0.631 | 0.230 |
+| Elevation-only | 0.561 ± 0.031 | 0.547 | 0.633 | 0.461 | 0.582 | 0.247 |
+| No-skill prior | 0.500 ± 0.000 | 0.176 | 0.400 | 0.600 | 0.244 | 0.252 |
+
+Metrics other than ROC-AUC use a 0.5 threshold and are fold means. SDs for every metric are in `task6a_summary.csv`.
 
 (b) Robustness over seeds 0–9 × block grids 3/5/8 × buffers 0/500 m (50 folds each). Tables: `task6b_robustness_summary.csv`, `task6b_robustness_folds.csv`.
 
@@ -149,8 +151,10 @@ In every setting NDVI-only is within 0.01 of the best model. At 5×5 and 8×8 th
 
 (e) Fold map: `figures/spatial_cv_folds.png`. Four empty blocks (9, 14, 19, 24) are shown with the fold of the nearest populated block.
 
+(f) Spatial CV without duplicates (added at internal review; `tables/task6f_dedup_spatial.csv`, script `scripts/task06f_dedup_spatial.py`). Repeated feature vectors were collapsed to one row and the 345 groups carrying both labels were dropped, leaving 6,404 samples (2,716 flood). 5×5 blocks, seed 42: LR 0.639 ± 0.031, RF 0.636 ± 0.024, XGB 0.621 ± 0.022, NDVI-only 0.636 ± 0.033. Duplicates inflate the random split (6d) but do not change the spatial result.
+
 ## Task 7. Calibration
-Table: `tables/task7_calibration.csv`. Figure: `figures/calibration_spatial.png`. Out-of-fold Brier scores: LR 0.231, RF 0.239, XGB 0.256. LR is the best calibrated of the three.
+Table: `tables/task7_calibration.csv`. Figure: `figures/calibration_spatial.png`. Out-of-fold Brier scores: LR 0.231, RF 0.239, XGB 0.256. LR is the best calibrated of the three. The training set is close to 50:50 flood/non-flood by design, so these scores are relative susceptibility, not flood probabilities, and the reliability diagram only shows how well scores rank within this sample.
 
 ## Task 8. Out-of-fold maps
 Rasters: `data/oof_susceptibility_{lr,rf}.tif` (band 1 score, band 2 class). Figures: `figures/oof_susceptibility_{lr,rf}.png`. Tables: `task8_oof_classes.csv`, `task8_agreement.json`.
@@ -197,7 +201,7 @@ Wetland and mangrove make up 14.1% of mapped pixels but only 1.6–3.0% of Very 
 - One pixel is 0.0009° (9,907–9,910 m²).
 - Published valid pixels: 13,022 = 129.03 km², all inside the LGA. ⚑ (The aligned stack has 13,101 pixels = 129.81 km².)
 - LGA polygon area: 175.14 km² (geodesic, repository GeoJSON); 175.90 km² (Earth Engine GAUL).
-- **171.19 km² is NOT REPRODUCED.** No product here gives it. The nearest value is the NoData area of the published tier raster (17,260 px × 9,908.5 m² = 171.02 km²). Please check which quantity the manuscript means. ⚑
+- **171.19 km² is NOT REPRODUCED.** No product here gives it. The nearest value is the NoData area of the whole published tier raster (17,260 px × 9,908.5 m² = 171.02 km², most of it outside the LGA). Inside the LGA, 17,685 pixel centres fall, of which 13,022 are mapped and 4,663 are NoData. Please check which quantity the manuscript means. ⚑
 
 (b) Population: `tables/task10b_population.csv`. Source: WorldPop GP 100 m, Nigeria, 2020 (unconstrained), the same product NB09 used.
 - **Published NB09 numbers.** 375,298 = Low 57,200 + Moderate 88,696 + High 106,941 + Very High 122,461, i.e. people on mapped pixels only. 229,402 is 61.1% of 375,298 and 51.6% of the NB09 LGA total (444,564). Both percentages are arithmetically correct but use different denominators. The manuscript must say which one it uses. ⚑
@@ -239,7 +243,7 @@ Road length: the same tags were re-queried on 16 Dec 2026 (855 ways returned, 23
 
 (10b) Rainfall layer: `tables/task10b_event_daily_rain.csv`, `task10b_season_daily_rain.csv`, `task10b_season_summary.csv`, `task10b_notes.json`.
 - Source: IMERG V07 half-hourly, LGA mean, Lagos calendar days.
-- Threshold: the dashboard's 50 mm in 24 h. This is a fixed value (the same 50 mm used for extreme_rain_freq in NB03), not derived from a statistic. ⚑
+- Threshold: the dashboard's 50 mm in 24 h. This is a fixed value (the same 50 mm used for extreme_rain_freq in NB03), not derived from a statistic; NB04b contains no derivation of it. ⚑
 - Each event had at least one trigger day on the event day or in the 7 days before it:
   - 2017: 5 Jul (58.3 mm) and 6 Jul (52.6 mm);
   - 2020: 18 Jun (70.8 mm);
@@ -279,4 +283,7 @@ Table: `tables/task13_nested_cv.csv`, `task13_nested_summary.csv`. Outer loop: t
 XGB chose max_depth 3 in four of five folds; a shallower model generalises better across blocks. Tuning does not separate the models: all three remain within 0.01 of NDVI-only (0.638).
 
 ## Task 14. Zenodo draft (Priority 2)
-NOT DONE: it needs the author's Zenodo account. The author should create the draft deposit (repository release, `revision/` tables and figures, MIT licence) and keep it unpublished until acceptance.
+Draft deposit created by the author on Zenodo, unpublished. **Reserved DOI: 10.5281/zenodo.25294633** (it resolves once the record is published).
+- New file: `data/flood_labels_30m.tif` (script `scripts/task14_label_raster.py`): the four-event union at 30 m, EPSG:4326; 1 flood, 0 eligible non-flood, 255 masked. The Earth Engine count is 10,208 flood pixels; the exported grid holds 10,251 (+0.4%, re-gridding).
+- The archive (11 MB zip) holds the label raster, the 10,000 sample points, the original and aligned feature matrices, the aligned stack, both out-of-fold rasters and predictions, the published maps, the four trained models and all `revision/tables`, with a README.
+- Licence: CC BY 4.0 for data; code stays MIT.
