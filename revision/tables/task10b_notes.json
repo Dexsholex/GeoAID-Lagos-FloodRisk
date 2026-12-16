@@ -1,0 +1,9 @@
+{
+ "product": "NASA/GPM_L3/IMERG_V07",
+ "note": "Half-hourly IMERG V07 in Earth Engine; precipitation in mm/hr, x0.5 h per image",
+ "day_definition": "Africa/Lagos calendar day (UTC+1)",
+ "spatial": "mean of 1 km-sampled IMERG pixels over the LGA polygon",
+ "threshold_mm_24h": 50.0,
+ "dashboard_threshold_source": "dashboard/app.py: THRESHOLD_24H = 50.0, labelled \"50mm/day extreme-rainfall threshold from CHIRPS climatology\"; NB03 defines extreme_rain_freq as CHIRPS days > 50 mm (fixed value, not derived from a statistic)",
+ "dashboard_comparison": "activated = 24 h total >= 50 mm; when activated, High/Very High zones are flagged as a whole (no per-pixel interaction)"
+}

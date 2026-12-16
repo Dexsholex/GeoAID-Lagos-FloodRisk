@@ -1,0 +1,11 @@
+Step,Flood,Non_flood,Note
+Flood pixels in the label raster (30 m),10208,,Union of four events; eligible non-flood pixels are the rest of the land mask
+"Sampled points (stratifiedSample, 30 m, seed 42)",5000,5000.0,One point per selected 30 m pixel; no minimum spacing; both classes from eligible land only
+"Removed: Topographic layers NoData (SRTM-derived, 100 m) (first matching reason)",-296,-329.0,"625 points have NoData here in total, some also elsewhere"
+Removed: Soil permeability NoData (first matching reason),-224,-260.0,"628 points have NoData here in total, some also elsewhere"
+Removed: GPM antecedent rainfall NoData (raster edge) (first matching reason),-25,-27.0,"301 points have NoData here in total, some also elsewhere"
+Removed: Distance layers NoData (first matching reason),0,0.0,"60 points have NoData here in total, some also elsewhere"
+Removed: CHIRPS rainfall NoData (first matching reason),0,0.0,"6 points have NoData here in total, some also elsewhere"
+Final feature matrix,4455,4384.0,Identical to data/feature_matrix.csv: True
+Random split: train (70%),3118,3069.0,"stratified, seed 42"
+Random split: test (30%),1337,1315.0,"stratified, seed 42"

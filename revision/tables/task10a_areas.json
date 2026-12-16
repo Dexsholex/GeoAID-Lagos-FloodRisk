@@ -1,0 +1,17 @@
+{
+ "pixel_size_deg": 0.0009,
+ "pixel_area_m2_min": 9907.412930876017,
+ "pixel_area_m2_max": 9909.918949276209,
+ "grid_cells": 30282,
+ "grid_area_km2": 300.0543492861537,
+ "valid_pixels_published": 13022,
+ "valid_area_published_km2": 129.03033291625624,
+ "valid_pixels_aligned": 13101,
+ "valid_area_aligned_km2": 129.81301524673776,
+ "lga_polygon_area_km2": 175.14179583799304,
+ "pixels_centre_in_lga": 17685,
+ "area_centre_in_lga_km2": 175.23738599225052,
+ "valid_published_inside_lga": 13022,
+ "valid_published_outside_lga": 0,
+ "in_lga_but_nodata_published": 4663
+}

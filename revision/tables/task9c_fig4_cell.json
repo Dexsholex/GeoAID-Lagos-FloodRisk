@@ -1,0 +1,31 @@
+{
+ "sample_row": 4217,
+ "longitude": 3.23703421056049,
+ "latitude": 6.437551904821522,
+ "label": 1,
+ "rf_score_at_sample": 1.0,
+ "base_value": 0.5007450046966375,
+ "published_map_probability": 1.0,
+ "published_map_tier": 4.0,
+ "oof_rf_score": 0.5802583694458008,
+ "oof_rf_class": 4.0,
+ "oof_lr_score": 0.7393956780433655,
+ "oof_lr_class": 4.0,
+ "shap_contributions": {
+  "elevation": 0.06622269696317616,
+  "slope": 0.014537550661426082,
+  "aspect": 0.024207434465025192,
+  "flow_accumulation": 0.00418917609281214,
+  "twi": 0.009440206294264002,
+  "curvature": 0.006300370817813421,
+  "mean_annual_rainfall": 0.009901595390544934,
+  "mean_rainy_days": 0.027702553449060717,
+  "extreme_rain_freq": 0.013565249206899123,
+  "lulc": 0.018719955850705166,
+  "ndvi": 0.14415421281156685,
+  "soil_permeability": 0.01615248113013272,
+  "distance_to_drainage": 0.14139636713087858,
+  "gpm_antecedent_rainfall": 0.0027651450390230635
+ },
+ "note": "Selected as in NB08: highest RF score among random-split test points. The score at the point uses the point's own features; the published map pixel uses index-stacked rasters (offset grids), so they differ."
+}

@@ -1,0 +1,24 @@
+{
+ "final_flood_pixels": 10207.878431372552,
+ "combination": "union (pixel maximum) of the four event maps",
+ "label_raster_scale_m": 30,
+ "label_raster_crs": "EPSG:4326 (Earth Engine default for this export at 30 m)",
+ "composite_native_projection": "EPSG:4326",
+ "worldcover_kept": {
+  "10": "Tree cover",
+  "30": "Grassland",
+  "40": "Cropland",
+  "50": "Built-up",
+  "60": "Bare / sparse vegetation"
+ },
+ "worldcover_excluded": {
+  "20": "Shrubland",
+  "70": "Snow and ice",
+  "80": "Permanent water bodies",
+  "90": "Herbaceous wetland",
+  "95": "Mangroves",
+  "100": "Moss and lichen"
+ },
+ "jrc_rule": "JRC/GSW1_4 occurrence.unmask(0).lt(5)",
+ "worldcover": "ESA/WorldCover/v200 (2021)"
+}
