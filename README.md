@@ -6,7 +6,7 @@ GeoAID is an open, reproducible flood susceptibility and disaster intelligence s
 
 **Live dashboard:** [geoaid-lagos-flood.streamlit.app](https://geoaid-lagos-flood.streamlit.app)
 
-**Data and models (Zenodo):** [10.5281/zenodo.25294633](https://doi.org/10.5281/zenodo.25294633) (reserved; the record opens once it is published)
+**Data and models (Zenodo):** [10.5281/zenodo.25294633](https://doi.org/10.5281/zenodo.25294633)
 
 Built as a Master of Information Technology (MIT) dissertation project, AI specialisation, at Miva Open University, and developed into a manuscript now under review at *Discover Earth Observation*.
 

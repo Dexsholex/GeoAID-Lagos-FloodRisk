@@ -6,8 +6,6 @@ import streamlit as st
 import pandas as pd
 import numpy as np
 import rasterio
-import joblib
-import shap
 import folium
 from streamlit_folium import st_folium
 import plotly.graph_objects as go
@@ -181,10 +179,16 @@ DATA_DIR    = os.path.join(PROJECT_DIR, "data")
 OUTPUTS_DIR = os.path.join(PROJECT_DIR, "outputs")
 MODELS_DIR  = os.path.join(PROJECT_DIR, "models")
 FIGURES_DIR = os.path.join(OUTPUTS_DIR, "figures")
+REV_DIR     = os.path.join(PROJECT_DIR, "revision")
+SITE_META   = os.path.join(PROJECT_DIR, "site", "data", "meta.json")
+LR_OOF      = os.path.join(REV_DIR, "data", "oof_susceptibility_lr.tif")
 
-@st.cache_resource
-def load_model():
-    return joblib.load(os.path.join(MODELS_DIR, "random_forest.pkl"))
+@st.cache_data
+def load_meta():
+    """LR coefficients, scaler and WorldPop totals by class, written by
+    pipeline/build_static.py (shared with the web dashboard)."""
+    with open(SITE_META) as f:
+        return json.load(f)
 
 @st.cache_data
 def load_boundary():
@@ -193,12 +197,14 @@ def load_boundary():
 
 @st.cache_data
 def load_risk_raster():
-    with rasterio.open(os.path.join(OUTPUTS_DIR, "flood_risk_tiers.tif")) as src:
-        return src.read(1), src.transform, src.bounds
+    # Logistic Regression out-of-fold map (revised paper): band 2 = class 1-4
+    with rasterio.open(LR_OOF) as src:
+        c = src.read(2)
+        return np.where(c < 0, 0, c).astype(int), src.transform, src.bounds
 
 @st.cache_data
 def load_probability_raster():
-    with rasterio.open(os.path.join(OUTPUTS_DIR, "flood_probability_map.tif")) as src:
+    with rasterio.open(LR_OOF) as src:
         return src.read(1), src.bounds
 
 @st.cache_data
@@ -206,57 +212,38 @@ def load_exposure_tables():
     schools   = pd.read_csv(os.path.join(OUTPUTS_DIR, "schools_risk_exposure.csv"))
     health    = pd.read_csv(os.path.join(OUTPUTS_DIR, "health_risk_exposure.csv"))
     roads     = pd.read_csv(os.path.join(OUTPUTS_DIR, "roads_risk_exposure.csv"))
-    pop       = pd.read_csv(os.path.join(OUTPUTS_DIR, "population_exposure.csv"))
+    # re-class every facility on the LR out-of-fold map
+    tiers, T, _ = load_risk_raster()
+    names = {0: 'Not scored', 1: 'Low', 2: 'Moderate', 3: 'High', 4: 'Very High'}
+    for d in (schools, health, roads):
+        r, c = rasterio.transform.rowcol(T, d.longitude.values, d.latitude.values)
+        r, c = np.clip(r, 0, tiers.shape[0] - 1), np.clip(c, 0, tiers.shape[1] - 1)
+        d['risk_tier'] = tiers[r, c]
+        d['risk_label'] = d['risk_tier'].map(names)
+    pbc = load_meta()['pop_by_class']
+    pop = pd.DataFrame({'tier': list(pbc), 'population': list(pbc.values())})
     return schools, health, roads, pop
 
 @st.cache_data
 def load_feature_stack():
     """Loads the 14 resampled feature rasters for point-level SHAP queries."""
-    RESAMPLED = os.path.join(DATA_DIR, "resampled")
-    fmap = {
-        'elevation':               ('resampled_topo_features_amuwo_odofin.tif', 1),
-        'slope':                   ('resampled_topo_features_amuwo_odofin.tif', 2),
-        'aspect':                  ('resampled_topo_features_amuwo_odofin.tif', 3),
-        'flow_accumulation':       ('resampled_topo_features_amuwo_odofin.tif', 4),
-        'twi':                     ('resampled_topo_features_amuwo_odofin.tif', 5),
-        'curvature':               ('resampled_topo_features_amuwo_odofin.tif', 6),
-        'mean_annual_rainfall':    ('resampled_rainfall_lulc_ndvi_amuwo_odofin.tif', 1),
-        'mean_rainy_days':         ('resampled_rainfall_lulc_ndvi_amuwo_odofin.tif', 2),
-        'extreme_rain_freq':       ('resampled_rainfall_lulc_ndvi_amuwo_odofin.tif', 3),
-        'lulc':                    ('resampled_rainfall_lulc_ndvi_amuwo_odofin.tif', 4),
-        'ndvi':                    ('resampled_rainfall_lulc_ndvi_amuwo_odofin.tif', 5),
-        'soil_permeability':       ('resampled_soil_distance_amuwo_odofin.tif', 1),
-        'distance_to_drainage':    ('resampled_soil_distance_amuwo_odofin.tif', 3),
-        'gpm_antecedent_rainfall': ('resampled_gpm_antecedent_rainfall_amuwo_odofin.tif', 1),
-    }
-    ref_path = os.path.join(RESAMPLED, 'resampled_topo_features_amuwo_odofin.tif')
-    with rasterio.open(ref_path) as ref:
-        ref_shape, ref_transform = (ref.height, ref.width), ref.transform
-
-    layers = []
-    for feat, (fn, band) in fmap.items():
-        with rasterio.open(os.path.join(RESAMPLED, fn)) as src:
-            d = src.read(band).astype(np.float32)
-            if d.shape != ref_shape:
-                a = np.full(ref_shape, np.nan, dtype=np.float32)
-                h, w = min(d.shape[0], ref_shape[0]), min(d.shape[1], ref_shape[1])
-                a[:h, :w] = d[:h, :w]
-                d = a
-            layers.append(d)
-    return np.stack(layers, axis=-1), ref_transform, list(fmap.keys())
+    with rasterio.open(os.path.join(REV_DIR, "data", "aligned_feature_stack_100m.tif")) as src:
+        d = src.read().astype(np.float32)
+        d[d == src.nodata] = np.nan
+        return np.moveaxis(d, 0, -1), src.transform, list(src.descriptions)
 
 @st.cache_resource
-def load_explainer():
-    """
-    Constructs TreeExplainer from the loaded model rather than unpickling.
-    A pickled explainer carries numba-compiled objects that fail to
-    deserialise across numba versions between local and cloud environments.
-    """
-    return shap.TreeExplainer(load_model())
+def lr_contributions(fvals):
+    """Contribution of each layer to the Logistic Regression score at one
+    cell: coefficient x standardised value. Positive pushes towards flood."""
+    m = load_meta()
+    z = (fvals - np.array(m['scaler_mean'])) / np.array(m['scaler_scale'])
+    return np.array(m['coef']) * z, z
 
 @st.cache_data
-def load_shap_importance():
-    return pd.read_csv(os.path.join(OUTPUTS_DIR, "shap_importance.csv"))
+def load_lr_coefficients():
+    d = pd.read_csv(os.path.join(REV_DIR, "tables", "task9a_lr_coefficients.csv"))
+    return d[d.Feature != 'const']
 
 GPM_COLLECTION = "NASA/GPM_L3/IMERG_V07"   # half-hourly, precipitation in mm/hr
 
@@ -325,12 +312,11 @@ def boot_sequence():
         return
     lines = [
         ("$ geoaid --init --lga=amuwo_odofin", ""),
-        ("[OK] loading random_forest.pkl ................ 0.798 ROC-AUC (random split)", ""),
-        ("[OK] loading flood_risk_tiers.tif .............. 13,022 px", ""),
-        ("[OK] building TreeExplainer ..................... 14 features", ""),
+        ("[OK] loading oof_susceptibility_lr.tif ........ 0.639 ROC-AUC (5x5 spatial CV)", ""),
+        ("[OK] loading aligned_feature_stack_100m.tif ... 14 features", ""),
         ("[..] establishing GEE session (ee-festac) .......", "dim"),
         ("[OK] querying GPM IMERG live rainfall window ....", ""),
-        ("[OK] disaster intelligence layer ................ 229,402 ppl @ risk", "warn"),
+        ("[OK] exposure layer ............................ WorldPop 2020, OSM facilities", "warn"),
         ("$ dashboard ready", ""),
     ]
     box = st.empty()
@@ -411,12 +397,21 @@ FEATURE_PLAIN = {
     },
 }
 
+FEATURE_LABEL = {
+    'elevation': 'the height of the land', 'slope': 'the steepness of the ground',
+    'flow_accumulation': 'the water draining in from around it', 'twi': 'the terrain wetness index',
+    'curvature': 'the curvature of the ground', 'mean_annual_rainfall': 'yearly rainfall',
+    'mean_rainy_days': 'the number of rainy days a year', 'extreme_rain_freq': 'how often very heavy rain falls',
+    'ndvi': 'vegetation cover', 'soil_permeability': 'how well the soil drains',
+    'distance_to_drainage': 'the distance to open water',
+    'gpm_antecedent_rainfall': 'rain in the days before past storms',
+}
+
 TIER_PLAIN = {
-    1: ("Low risk", "This area does not usually flood, even during heavy rain."),
-    2: ("Moderate risk", "This area can flood during unusually heavy or prolonged rain."),
-    3: ("High risk", "This area floods regularly when rain is heavy."),
-    4: ("Very high risk", "This area floods often during heavy rain and water "
-                          "can stay for some time."),
+    1: ("Low risk", "This spot is in the least flood-prone quarter of the mapped land in Amuwo Odofin."),
+    2: ("Moderate risk", "This spot is less flood-prone than most of the LGA (the second-lowest quarter)."),
+    3: ("High risk", "This spot is more flood-prone than most of the LGA (the second-highest quarter)."),
+    4: ("Very high risk", "This spot is in the most flood-prone quarter of the mapped land in Amuwo Odofin."),
 }
 
 TIER_ADVICE = {
@@ -429,32 +424,30 @@ TIER_ADVICE = {
        "rainfall warnings.",
 }
 
-def explain_plain(tier, shap_row, feature_values, feature_names, top_n=3):
+def explain_plain(tier, shap_row, z, feature_names, top_n=3):
     """
-    Assembles a plain-language explanation from SHAP output.
-    Deterministic — no generative model involved.
+    Assembles a plain-language explanation from the LR contributions.
+    shap_row: contribution per layer (positive pushes towards flood);
+    z: the cell's standardised values, which decide "high" or "low".
+    Deterministic, no generative model involved.
     """
     if tier == 0:
         return "No risk classification is available for this exact spot.", []
 
     label, opener = TIER_PLAIN[int(tier)]
 
-    order = np.argsort(-np.abs(shap_row))[:top_n]
+    # the layers that push this spot towards its own class
+    towards = shap_row if tier >= 3 else -shap_row
+    order = [i for i in np.argsort(-towards)[:top_n] if towards[i] > 0]
     reasons = []
     for i in order:
         name = feature_names[i]
-        if name not in FEATURE_PLAIN:
+        if name not in FEATURE_PLAIN or name in ('aspect', 'lulc'):
             continue
-        # SHAP positive = pushes toward flood. Pick the phrasing that matches.
-        direction = 'low' if shap_row[i] > 0 else 'high'
-        # For features where a HIGH value drives flooding, invert
-        if name in ('twi', 'flow_accumulation', 'lulc', 'mean_annual_rainfall',
-                    'mean_rainy_days', 'extreme_rain_freq', 'gpm_antecedent_rainfall'):
-            direction = 'high' if shap_row[i] > 0 else 'low'
-        reasons.append(FEATURE_PLAIN[name][direction])
+        reasons.append(f"{FEATURE_LABEL[name]} is {'higher' if z[i] > 0 else 'lower'} than the LGA average")
 
     if reasons:
-        body = opener + " The main reasons are that " + reasons[0]
+        body = opener + " In the model, the main reasons are that " + reasons[0]
         if len(reasons) > 1:
             body += ", " + ", ".join(reasons[1:-1] + [f"and {reasons[-1]}"]) \
                     if len(reasons) > 2 else f", and {reasons[1]}"
@@ -478,11 +471,11 @@ st.markdown(f"""
     <span class="geo-tag">GeoAID v1.1</span>
     <span class="geo-tag amber">LAYER 1·2·3 ACTIVE</span>
     <span class="geo-tag {'red' if not gee_ready else ''}">
-        <span class="livedot"></span>{'GEE CONNECTED' if gee_ready else 'GEE OFFLINE — CACHED DATA'}
+        <span class="livedot"></span>{'LIVE RAINFALL CONNECTED' if gee_ready else 'LIVE RAINFALL OFFLINE · SAVED MAP DATA SHOWN'}
     </span>
     <div class="geo-title">GeoAID // Amuwo Odofin Flood Intelligence</div>
     <div class="geo-subtitle">Geospatial AI-enabled Disaster Intelligence — Structural Susceptibility · Rainfall Activation · Exposure Assessment</div>
-    <div class="geo-subtitle" style="margin-top:6px;">Session time: {now_utc} · Random Forest (14 features) · Master of Information Technology project, Miva Open University</div>
+    <div class="geo-subtitle" style="margin-top:6px;">Session time: {now_utc} · Logistic Regression out-of-fold map (14 features) · Master of Information Technology project, Miva Open University</div>
 </div>
 """, unsafe_allow_html=True)
 
@@ -490,13 +483,13 @@ st.markdown(f"""
 
 
 # ── LOAD DATA ─────────────────────────────────────────────────────────────────
-rf_model = load_model()
 risk_tiers, tier_transform, tier_bounds = load_risk_raster()
 proba_map, _ = load_probability_raster()
 schools_df, health_df, roads_df, pop_df = load_exposure_tables()
-shap_df = load_shap_importance()
+coef_df = load_lr_coefficients()
 
 total_pop = pop_df['population'].sum()
+mapped_pop = pop_df.loc[pop_df['tier'] != 'Not scored', 'population'].sum()
 vhigh_pop = pop_df.loc[pop_df['tier'] == 'Very High', 'population'].sum()
 high_pop  = pop_df.loc[pop_df['tier'] == 'High', 'population'].sum()
 at_risk_pop = vhigh_pop + high_pop
@@ -512,9 +505,9 @@ row2 = st.columns(2)
 cols = list(row1) + list(row2)
 
 metrics = [
-    (cols[0], "SPATIAL CV ROC-AUC", "0.642", "NDVI alone 0.638 · relative ranking only"),
-    (cols[1], "POP. AT RISK", f"{at_risk_pop:,.0f}",
-     f"{at_risk_pop/total_pop*100:.1f}% of {total_pop:,.0f} on mapped cells"),
+    (cols[0], "SPATIAL CV ROC-AUC", "0.639", "Logistic Regression · NDVI alone 0.638"),
+    (cols[1], "POP. ON HIGH + VERY HIGH", f"{at_risk_pop:,.0f}",
+     f"{at_risk_pop/mapped_pop*100:.1f}% of {mapped_pop:,.0f} on scored cells (WorldPop 2020)"),
     (cols[2], "SCHOOLS EXPOSED", f"{schools_at_risk} / {len(schools_df)}",
      "High + Very High tier"),
     (cols[3], "HEALTH FACILITIES", f"{health_at_risk} / {len(health_df)}",
@@ -557,7 +550,7 @@ with st.sidebar:
     st.markdown(f'<span class="geo-metric-label">DATA SOURCES</span>', unsafe_allow_html=True)
     st.caption("SRTM · CHIRPS · Sentinel-1/2 · ESA WorldCover · JRC GSW · GPM IMERG · WorldPop · OSM")
     st.markdown("---")
-    st.caption("github.com/Dexsholey/GeoAID-Lagos-FloodRisk")
+    st.caption("github.com/Dexsholex/GeoAID-Lagos-FloodRisk")
 
 # ── MAIN TABS ──────────────────────────────────────────────────────────────
 tab1, tab2, tab3, tab4 = st.tabs([
@@ -679,17 +672,9 @@ with tab1:
                     st.info("No risk classification available for this exact spot. "
                             "Try clicking slightly inland.")
                 else:
-                    explainer = load_explainer()
-                    sv_raw = explainer.shap_values(fvals.reshape(1, -1))
-                    if isinstance(sv_raw, list):
-                        sv = sv_raw[1][0]
-                    elif len(np.array(sv_raw).shape) == 3:
-                        sv = np.array(sv_raw)[0, :, 1]
-                    else:
-                        sv = np.array(sv_raw)[0]
-
-                    prob = rf_model.predict_proba(fvals.reshape(1, -1))[0, 1]
-                    text, top = explain_plain(tier, sv, fvals, feat_names)
+                    sv, z = lr_contributions(fvals.astype(float))
+                    prob = float(proba_map[row, col])
+                    text, top = explain_plain(tier, sv, z, feat_names)
                     label, _ = TIER_PLAIN[tier]
                     colour = tier_hex[tier]
 
@@ -706,8 +691,8 @@ with tab1:
                         st.markdown("##### What you can do")
                         st.write(TIER_ADVICE[tier])
                     else:
-                        st.metric("Flood probability", f"{prob:.3f}")
-                        st.markdown("**Top SHAP contributors**")
+                        st.metric("Out-of-fold score (relative, not a probability)", f"{prob:.3f}")
+                        st.markdown("**Top contributions (coefficient × standardised value)**")
                         for fname, val in top:
                             arrow = "↑" if val > 0 else "↓"
                             st.write(f"`{fname}` {arrow} {val:+.4f}")
@@ -729,7 +714,7 @@ with tab1:
         
 # ── TAB 2: LIVE RAINFALL ACTIVATION (LAYER 2) ────────────────────────────────
 with tab2:
-    st.markdown("### Dynamic Risk Activation")
+    st.markdown("### Prototype alert, not a flood forecast")
     st.caption("Connects the static structural susceptibility map to current rainfall "
                "conditions via NASA GPM IMERG. The data is half-hourly, but it reaches "
                "Earth Engine with a delay of several hours to about a day.")
@@ -737,9 +722,9 @@ with tab2:
     rainfall = fetch_live_rainfall(gee_ready)
 
     if rainfall is None:
-        st.warning("⚠ GEE session unavailable — live rainfall not retrieved. "
-                   "Showing zero baseline against the 50mm/day extreme-rainfall "
-                   "threshold from CHIRPS climatology.")
+        st.warning("Live rainfall could not be retrieved just now, so no rainfall "
+                   "total is shown. The map and exposure figures are from saved files "
+                   "and are unaffected.")
         r24, r72 = 0.0, 0.0
     else:
         r24, r72 = rainfall['r24'], rainfall['r72']
@@ -772,9 +757,9 @@ with tab2:
     else:
         st.success("✓ No active rainfall forcing detected on structural risk zones.")
 
-    st.caption("Note: this is a threshold-based operational overlay, not a hydrodynamic "
-               "flood forecast. It indicates when structural susceptibility is being "
-               "activated by prevailing weather, per the GeoAID Layer 2 design.")
+    st.caption("Prototype alert, not a flood forecast. It compares recent rainfall with a "
+               "fixed 50 mm in 24 hours level. The level fired before all four mapped floods, "
+               "but it has not been tested against a record of flood and non-flood days.")
     
     
     
@@ -795,31 +780,30 @@ with tab3:
                 "LGA — what differs between one street and the next is the "
                 "ground itself.")
     else:
-        st.markdown("### Global SHAP feature importance")
-        st.caption("Mean absolute SHAP value — average impact of each factor "
-                   "on model output across the test set.")
+        st.markdown("### Logistic Regression coefficients")
+        st.caption("Change in log-odds per standard deviation of each layer, with 95% "
+                   "confidence intervals. Negative: higher values lower the score.")
 
-        fig = px.bar(shap_df.sort_values('Mean_Abs_SHAP'),
-                     x='Mean_Abs_SHAP', y='Feature',
-                     orientation='h', template="plotly_dark")
+        cd = coef_df.assign(order=coef_df.coef_per_SD.abs()).sort_values('order')
+        fig = px.bar(cd, x='coef_per_SD', y='Feature', orientation='h', template="plotly_dark",
+                     error_x=cd.CI95_high - cd.coef_per_SD, error_x_minus=cd.coef_per_SD - cd.CI95_low)
         fig.update_traces(marker_color='#5ccfe6')
         fig.update_layout(height=460, paper_bgcolor='#10161f',
                           plot_bgcolor='#10161f',
                           margin=dict(l=10, r=10, t=10, b=10))
         st.plotly_chart(fig, use_container_width=True)
 
-        st.info("**NDVI dominates.** Low vegetation cover — impervious surface — "
-                "is the strongest single driver of flood susceptibility in "
-                "Amuwo Odofin, confirmed independently by both SHAP and Gini "
-                "importance.")
+        st.info("**NDVI dominates.** Vegetation cover has the largest coefficient: places "
+                "with less greenery score higher. An NDVI-only model scores almost the same "
+                "spatial ROC-AUC (0.638) as the full model (0.639).")
 
         col1, col2 = st.columns(2)
-        bees = os.path.join(FIGURES_DIR, "shap_beeswarm.png")
-        dep  = os.path.join(FIGURES_DIR, "shap_dependence_plots.png")
+        bees = os.path.join(REV_DIR, "figures", "shap_lr_beeswarm.png")
+        oofp = os.path.join(REV_DIR, "figures", "oof_susceptibility_lr.png")
         if os.path.exists(bees):
-            col1.image(bees, caption="SHAP beeswarm — direction of effect")
-        if os.path.exists(dep):
-            col2.image(dep, caption="Dependence plots — top 4 features")
+            col1.image(bees, caption="SHAP for the Logistic Regression model")
+        if os.path.exists(oofp):
+            col2.image(oofp, caption="Out-of-fold susceptibility map (Logistic Regression)")
         
         
         
@@ -829,17 +813,18 @@ with tab4:
 
     pop_fig = go.Figure(data=[go.Bar(
         x=pop_df['tier'], y=pop_df['population'],
-        marker_color=['#39ff9d','#ffb454','#ff8c42','#ff5c5c']
+        marker_color=['#39ff9d','#ffb454','#ff8c42','#ff5c5c','#6b7785'],
+        text=[f"{v:,.0f}" for v in pop_df['population']], textposition='outside'
     )])
     pop_fig.update_layout(template="plotly_dark", height=340,
                           paper_bgcolor='#10161f', plot_bgcolor='#10161f',
-                          title="Population by risk tier",
+                          title="Population by class, Logistic Regression out-of-fold map (WorldPop 2020, summed)",
                           margin=dict(l=10,r=10,t=40,b=10))
     st.plotly_chart(pop_fig, use_container_width=True)
 
-    st.markdown(f"**{at_risk_pop:,.0f} people ({at_risk_pop/total_pop*100:.1f}% of those living on mapped cells)** "
-                f"live in High or Very High flood risk zones across Amuwo Odofin LGA. "
-                f"The zones are the top half of a relative ranking, not a forecast.")
+    st.markdown(f"**{at_risk_pop:,.0f} people ({at_risk_pop/mapped_pop*100:.1f}% of the {mapped_pop:,.0f} on scored cells; "
+                f"{at_risk_pop/total_pop*100:.1f}% of {total_pop:,.0f} in the LGA)** live on High or Very High cells. "
+                f"These classes are the top half of a relative ranking, not a forecast.")
 
     st.markdown("---")
     ic1, ic2, ic3 = st.columns(3)
