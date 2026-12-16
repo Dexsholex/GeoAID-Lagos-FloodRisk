@@ -1,0 +1,10 @@
+Category,Map,n,NoData,Low,Moderate,High,Very High,High+VeryHigh
+Schools,Published map,35,14,1,4,5,11,16
+Schools,OOF Random Forest,35,9,0,9,10,7,17
+Schools,OOF Logistic Regression,35,9,0,3,12,11,23
+Health facilities,Published map,102,11,12,24,33,22,55
+Health facilities,OOF Random Forest,102,10,2,24,35,31,66
+Health facilities,OOF Logistic Regression,102,10,0,8,14,70,84
+Major roads (centre points),Published map,208,32,5,23,39,109,148
+Major roads (centre points),OOF Random Forest,208,26,3,21,68,90,158
+Major roads (centre points),OOF Logistic Regression,208,26,3,8,35,136,171

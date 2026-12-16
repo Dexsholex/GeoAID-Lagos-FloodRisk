@@ -1,0 +1,17 @@
+{
+ "nb09": {
+  "osm_extraction": "NB09 run; outputs committed 29 Jul 2026 (a7c4fe3); exact query date not recorded",
+  "schools": "node/way amenity=school",
+  "health": "node/way amenity~hospital|clinic|doctors",
+  "roads": "way highway~primary|secondary|tertiary|trunk (centre point per way)",
+  "bbox": "tier raster bounds, then clipped to the LGA polygon by point-in-polygon",
+  "nodata_reason": "point falls on a NoData pixel of the tier map (water, wetland/mangrove gaps, raster edge)"
+ },
+ "road_length_query": {
+  "query_date_utc": "2026-12-16 12:37",
+  "endpoint": "overpass-api.de",
+  "tags": "way[highway~primary|secondary|tertiary|trunk]",
+  "ways_returned": 855,
+  "ways_in_lga": 238
+ }
+}

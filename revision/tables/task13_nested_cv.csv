@@ -1,0 +1,16 @@
+outer_fold,Model,chosen,inner_AUC,outer_AUC
+1,Random Forest,"{""max_depth"": 10, ""min_samples_leaf"": 20}",0.6182065216037422,0.6294698562713744
+1,XGBoost,"{""max_depth"": 3, ""learning_rate"": 0.05}",0.6140961843143155,0.6190844810056382
+1,Logistic Regression,"{""C"": 0.1}",0.601295974014451,0.6201344278583973
+2,Random Forest,"{""max_depth"": 10, ""min_samples_leaf"": 5}",0.6385290300977116,0.6101619082729783
+2,XGBoost,"{""max_depth"": 3, ""learning_rate"": 0.05}",0.6364420163070168,0.6118203072500561
+2,Logistic Regression,"{""C"": 0.1}",0.6434976714801979,0.5922782656984992
+3,Random Forest,"{""max_depth"": 20, ""min_samples_leaf"": 20}",0.6100816224439838,0.6735697327104235
+3,XGBoost,"{""max_depth"": 6, ""learning_rate"": 0.05}",0.6142817874479529,0.6377284215363407
+3,Logistic Regression,"{""C"": 10}",0.612174325910817,0.6614620510071226
+4,Random Forest,"{""max_depth"": null, ""min_samples_leaf"": 5}",0.6214332088258714,0.6707334348819497
+4,XGBoost,"{""max_depth"": 3, ""learning_rate"": 0.05}",0.6043089876054222,0.676945925361767
+4,Logistic Regression,"{""C"": 0.1}",0.6309850463452663,0.6731934501142421
+5,Random Forest,"{""max_depth"": 20, ""min_samples_leaf"": 5}",0.6744191931773718,0.6407089743225183
+5,XGBoost,"{""max_depth"": 3, ""learning_rate"": 0.05}",0.6613606517086328,0.637669311191363
+5,Logistic Regression,"{""C"": 0.1}",0.6424682859031385,0.6505187154624127

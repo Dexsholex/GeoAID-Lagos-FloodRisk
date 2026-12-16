@@ -1,0 +1,10 @@
+{
+ "spearman_rho": 0.7191731407900286,
+ "same_class_pct": 48.82070070986948,
+ "unpopulated_blocks_assigned_by_nearest": [
+  9,
+  14,
+  19,
+  24
+ ]
+}

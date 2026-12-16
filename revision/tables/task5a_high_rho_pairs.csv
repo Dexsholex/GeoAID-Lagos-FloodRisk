@@ -1,0 +1,4 @@
+Feature_1,Feature_2,Spearman_rho
+flow_accumulation,twi,0.8850347308120703
+mean_annual_rainfall,extreme_rain_freq,0.7599678080087544
+soil_permeability,distance_to_drainage,0.7266868242403308
