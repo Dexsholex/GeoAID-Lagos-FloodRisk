@@ -1,0 +1,630 @@
+{
+ "query_utc": "2026-12-16 13:25",
+ "licence": "OpenStreetMap contributors, ODbL",
+ "elements": [
+  {
+   "type": "node",
+   "id": 501397437,
+   "lat": 6.5050405,
+   "lon": 3.225138,
+   "tags": {
+    "GNS:dsg_code": "PPL",
+    "GNS:dsg_string": "populated place",
+    "GNS:id": "-2011355",
+    "fixme": "no population estimate available, defaulted to village",
+    "is_in:country": "Nigeria",
+    "name": "Ijagemo",
+    "place": "village",
+    "source": "GNS"
+   }
+  },
+  {
+   "type": "node",
+   "id": 501429768,
+   "lat": 6.4469979,
+   "lon": 3.2842278,
+   "tags": {
+    "GNS:dsg_code": "PPL",
+    "GNS:dsg_string": "populated place",
+    "GNS:id": "-2012720",
+    "fixme": "no population estimate available, defaulted to village",
+    "name": "Isunba",
+    "place": "village",
+    "source": "GNS"
+   }
+  },
+  {
+   "type": "node",
+   "id": 501431965,
+   "lat": 6.450892,
+   "lon": 3.2447605,
+   "tags": {
+    "GNS:dsg_code": "PPL",
+    "GNS:dsg_string": "populated place",
+    "GNS:id": "47551",
+    "name": "Aiyetoto-Asogun",
+    "place": "village",
+    "source": "GNS"
+   }
+  },
+  {
+   "type": "node",
+   "id": 501458212,
+   "lat": 6.449919,
+   "lon": 3.3332718,
+   "tags": {
+    "GNS:dsg_code": "PPL",
+    "GNS:dsg_string": "populated place",
+    "GNS:id": "-1999361",
+    "fixme": "no population estimate available, defaulted to village",
+    "is_in:country": "Nigeria",
+    "name": "Alaiyabiagba",
+    "place": "village",
+    "source": "GNS"
+   }
+  },
+  {
+   "type": "node",
+   "id": 501463453,
+   "lat": 6.516155,
+   "lon": 3.254866,
+   "tags": {
+    "GNS:dsg_code": "PPL",
+    "GNS:dsg_string": "populated place",
+    "GNS:id": "-2011417",
+    "fixme": "no population estimate available, defaulted to village",
+    "is_in:country": "Nigeria",
+    "name": "Ijegun",
+    "place": "suburb",
+    "source": "GNS",
+    "wikidata": "Q5995165"
+   }
+  },
+  {
+   "type": "node",
+   "id": 501478965,
+   "lat": 6.4269831,
+   "lon": 3.2336978,
+   "tags": {
+    "GNS:dsg_code": "PPL",
+    "GNS:dsg_string": "populated place",
+    "GNS:id": "-2012483",
+    "fixme": "no population estimate available, defaulted to village",
+    "is_in:country": "Nigeria",
+    "name": "Irede",
+    "place": "village",
+    "source": "GNS"
+   }
+  },
+  {
+   "type": "node",
+   "id": 501480498,
+   "lat": 6.4152732,
+   "lon": 3.2831863,
+   "tags": {
+    "GNS:dsg_code": "PPL",
+    "GNS:dsg_string": "populated place",
+    "GNS:id": "-2012057",
+    "fixme": "no population estimate available, defaulted to village",
+    "is_in:country": "Nigeria",
+    "name": "Elachi",
+    "place": "village",
+    "source": "GNS"
+   }
+  },
+  {
+   "type": "node",
+   "id": 501483825,
+   "lat": 6.4643342,
+   "lon": 3.1902415,
+   "tags": {
+    "GNS:dsg_code": "PPL",
+    "GNS:dsg_string": "populated place",
+    "GNS:id": "-2022434",
+    "fixme": "no population estimate available, defaulted to village",
+    "is_in:country": "Nigeria",
+    "name": "Ojo",
+    "place": "town",
+    "source": "GNS",
+    "wikidata": "Q94751046"
+   }
+  },
+  {
+   "type": "node",
+   "id": 501483931,
+   "lat": 6.4667006,
+   "lon": 3.3678244,
+   "tags": {
+    "GNS:dsg_code": "PPL",
+    "GNS:dsg_string": "populated place",
+    "GNS:id": "-2011451",
+    "fixme": "no population estimate available, defaulted to village",
+    "is_in:country": "Nigeria",
+    "name": "Ijora",
+    "place": "suburb",
+    "source": "GNS"
+   }
+  },
+  {
+   "type": "node",
+   "id": 501494802,
+   "lat": 6.4833429,
+   "lon": 3.3500647,
+   "tags": {
+    "GNS:dsg_code": "PPL",
+    "GNS:dsg_string": "populated place",
+    "GNS:id": "-1999970",
+    "fixme": "no population estimate available, defaulted to village",
+    "is_in:country": "Nigeria",
+    "name": "Animshaun",
+    "place": "village",
+    "source": "GNS"
+   }
+  },
+  {
+   "type": "node",
+   "id": 501496649,
+   "lat": 6.4124374,
+   "lon": 3.2549051,
+   "tags": {
+    "GNS:dsg_code": "PPL",
+    "GNS:dsg_string": "populated place",
+    "GNS:id": "-2010514",
+    "fixme": "no population estimate available, defaulted to village",
+    "is_in:country": "Nigeria",
+    "name": "Ibese",
+    "place": "village",
+    "source": "GNS"
+   }
+  },
+  {
+   "type": "node",
+   "id": 501497108,
+   "lat": 6.4425757,
+   "lon": 3.3113695,
+   "tags": {
+    "GNS:dsg_code": "PPL",
+    "GNS:dsg_string": "populated place",
+    "GNS:id": "47540",
+    "fixme": "no population estimate available, defaulted to village",
+    "is_in:country": "Nigeria",
+    "name": "Kirikiri",
+    "place": "suburb",
+    "source": "GNS"
+   }
+  },
+  {
+   "type": "node",
+   "id": 501499101,
+   "lat": 6.5172706,
+   "lon": 3.3666275,
+   "tags": {
+    "is_in:country": "Nigeria",
+    "name": "Jibowu",
+    "place": "suburb"
+   }
+  },
+  {
+   "type": "node",
+   "id": 501513077,
+   "lat": 6.4824237,
+   "lon": 3.3641616,
+   "tags": {
+    "GNS:dsg_code": "PPL",
+    "GNS:dsg_string": "populated place",
+    "GNS:id": "-2010963",
+    "alt_name": "Iganmu Siding",
+    "fixme": "no population estimate available, defaulted to village",
+    "name": "Iganmu",
+    "place": "suburb",
+    "source": "GNS"
+   }
+  },
+  {
+   "type": "node",
+   "id": 501516175,
+   "lat": 6.538356,
+   "lon": 3.3719309,
+   "tags": {
+    "GNS:dsg_code": "PPL",
+    "GNS:dsg_string": "populated place",
+    "GNS:id": "-2026732",
+    "fixme": "no population estimate available, defaulted to village",
+    "is_in:country": "Nigeria",
+    "name": "Somolu",
+    "place": "suburb",
+    "source": "GNS"
+   }
+  },
+  {
+   "type": "node",
+   "id": 501527946,
+   "lat": 6.5008027,
+   "lon": 3.3571159,
+   "tags": {
+    "GNS:dsg_code": "PPL",
+    "GNS:dsg_string": "populated place",
+    "GNS:id": "47608",
+    "alt_name": "Suru-Lere",
+    "fixme": "no population estimate available, defaulted to village",
+    "name": "Surulere",
+    "place": "town",
+    "source": "GNS"
+   }
+  },
+  {
+   "type": "node",
+   "id": 501528321,
+   "lat": 6.4237806,
+   "lon": 3.2548712,
+   "tags": {
+    "GNS:dsg_code": "PPL",
+    "GNS:dsg_string": "populated place",
+    "GNS:id": "-2010484",
+    "fixme": "no population estimate available, defaulted to village",
+    "is_in:country": "Nigeria",
+    "name": "Ibasa",
+    "place": "village",
+    "source": "GNS"
+   }
+  },
+  {
+   "type": "node",
+   "id": 1474044555,
+   "lat": 6.4323292,
+   "lon": 3.3795825,
+   "tags": {
+    "name": "Ilado",
+    "place": "village",
+    "source": "GNS"
+   }
+  },
+  {
+   "type": "node",
+   "id": 3698552678,
+   "lat": 6.4497407,
+   "lon": 3.2558405,
+   "tags": {
+    "name": "Satellite Town",
+    "place": "suburb",
+    "source": "Geonames",
+    "wikidata": "Q25043209",
+    "wikipedia": "en:Satellite Town, Lagos"
+   }
+  },
+  {
+   "type": "node",
+   "id": 6288951028,
+   "lat": 6.4064764,
+   "lon": 3.2788693,
+   "tags": {
+    "name": "Ilashe",
+    "place": "village"
+   }
+  },
+  {
+   "type": "node",
+   "id": 6295450969,
+   "lat": 6.4682727,
+   "lon": 3.2839374,
+   "tags": {
+    "name": "Festac",
+    "place": "town",
+    "wikipedia": "en:Festac"
+   }
+  },
+  {
+   "type": "node",
+   "id": 7325510297,
+   "lat": 6.4190782,
+   "lon": 3.3296728,
+   "tags": {
+    "name": "Igbologun",
+    "place": "village"
+   }
+  },
+  {
+   "type": "node",
+   "id": 7352827282,
+   "lat": 6.4991209,
+   "lon": 3.2486964,
+   "tags": {
+    "name": "Ije Ododo",
+    "place": "village"
+   }
+  },
+  {
+   "type": "node",
+   "id": 13236892516,
+   "lat": 6.4469046,
+   "lon": 3.362237,
+   "tags": {
+    "name": "Apapa",
+    "place": "town"
+   }
+  },
+  {
+   "type": "node",
+   "id": 13236892517,
+   "lat": 6.4481563,
+   "lon": 3.3335102,
+   "tags": {
+    "name": "Ajegunle",
+    "place": "suburb"
+   }
+  },
+  {
+   "type": "node",
+   "id": 13438611760,
+   "lat": 6.5030378,
+   "lon": 3.3059629,
+   "tags": {
+    "name": "Ago Palace",
+    "place": "town"
+   }
+  },
+  {
+   "type": "node",
+   "id": 13438611761,
+   "lat": 6.5074022,
+   "lon": 3.3217586,
+   "tags": {
+    "name": "Cele",
+    "place": "suburb"
+   }
+  },
+  {
+   "type": "node",
+   "id": 13439326189,
+   "lat": 6.5275837,
+   "lon": 3.3508701,
+   "tags": {
+    "name": "Mushin",
+    "place": "suburb"
+   }
+  },
+  {
+   "type": "node",
+   "id": 13439326192,
+   "lat": 6.5003659,
+   "lon": 3.3279727,
+   "tags": {
+    "name": "Ijesha",
+    "place": "suburb"
+   }
+  },
+  {
+   "type": "node",
+   "id": 13615594755,
+   "lat": 6.5285086,
+   "lon": 3.3187801,
+   "tags": {
+    "name": "Isolo",
+    "place": "town"
+   }
+  },
+  {
+   "type": "node",
+   "id": 13943393312,
+   "lat": 6.4748063,
+   "lon": 3.1905347,
+   "tags": {
+    "name": "Okokomaiko",
+    "place": "neighbourhood",
+    "wikidata": "Q20707589",
+    "wikipedia": "en:Okokomaiko"
+   }
+  },
+  {
+   "type": "node",
+   "id": 13943621146,
+   "lat": 6.4687629,
+   "lon": 3.18017,
+   "tags": {
+    "name": "Kemberi",
+    "place": "neighbourhood",
+    "wikidata": "Q94751059"
+   }
+  },
+  {
+   "type": "node",
+   "id": 14136561161,
+   "lat": 6.4658901,
+   "lon": 3.3229698,
+   "tags": {
+    "name": "Alaba",
+    "place": "suburb"
+   }
+  },
+  {
+   "type": "node",
+   "id": 14136561162,
+   "lat": 6.4792997,
+   "lon": 3.3339337,
+   "tags": {
+    "name": "Coker",
+    "place": "suburb"
+   }
+  },
+  {
+   "type": "node",
+   "id": 14136561163,
+   "lat": 6.4693654,
+   "lon": 3.3423906,
+   "tags": {
+    "name": "Amukoko",
+    "place": "suburb"
+   }
+  },
+  {
+   "type": "node",
+   "id": 14136596430,
+   "lat": 6.4781545,
+   "lon": 3.3115508,
+   "tags": {
+    "name": "Amuwo Odofin",
+    "place": "suburb"
+   }
+  },
+  {
+   "type": "node",
+   "id": 14136598607,
+   "lat": 6.5068212,
+   "lon": 3.3754881,
+   "tags": {
+    "name": "Yaba",
+    "place": "suburb"
+   }
+  },
+  {
+   "type": "node",
+   "id": 14136598608,
+   "lat": 6.5107689,
+   "lon": 3.362295,
+   "tags": {
+    "name": "Ojuelegba",
+    "place": "suburb"
+   }
+  },
+  {
+   "type": "node",
+   "id": 14136598612,
+   "lat": 6.4882076,
+   "lon": 3.3334,
+   "tags": {
+    "name": "Ijesha Tedo",
+    "place": "suburb"
+   }
+  },
+  {
+   "type": "node",
+   "id": 14136619313,
+   "lat": 6.5081363,
+   "lon": 3.3300486,
+   "tags": {
+    "name": "Itire",
+    "place": "suburb"
+   }
+  },
+  {
+   "type": "node",
+   "id": 14136619314,
+   "lat": 6.520465,
+   "lon": 3.3357171,
+   "tags": {
+    "name": "Ilasamaja",
+    "place": "suburb"
+   }
+  },
+  {
+   "type": "node",
+   "id": 14161651102,
+   "lat": 6.5287883,
+   "lon": 3.361985,
+   "tags": {
+    "name": "Fadeyi",
+    "place": "suburb"
+   }
+  },
+  {
+   "type": "node",
+   "id": 14161651103,
+   "lat": 6.5371923,
+   "lon": 3.3603349,
+   "tags": {
+    "name": "Onipanu",
+    "place": "suburb"
+   }
+  },
+  {
+   "type": "node",
+   "id": 14161651104,
+   "lat": 6.521856,
+   "lon": 3.3564119,
+   "tags": {
+    "name": "Idi Oro",
+    "place": "suburb"
+   }
+  },
+  {
+   "type": "node",
+   "id": 14161651105,
+   "lat": 6.5140712,
+   "lon": 3.3482316,
+   "tags": {
+    "name": "Idi Araba",
+    "place": "suburb"
+   }
+  },
+  {
+   "type": "node",
+   "id": 14161659115,
+   "lat": 6.5255628,
+   "lon": 3.372749,
+   "tags": {
+    "name": "Igbobi",
+    "place": "suburb"
+   }
+  },
+  {
+   "type": "node",
+   "id": 14161661413,
+   "lat": 6.5059053,
+   "lon": 3.1919485,
+   "tags": {
+    "name": "Ikogbo",
+    "place": "suburb"
+   }
+  },
+  {
+   "type": "node",
+   "id": 14161661414,
+   "lat": 6.4692652,
+   "lon": 3.2535747,
+   "tags": {
+    "name": "Trade Fair Complex",
+    "place": "suburb"
+   }
+  },
+  {
+   "type": "node",
+   "id": 14161672098,
+   "lat": 6.5184365,
+   "lon": 3.2888933,
+   "tags": {
+    "name": "Isheri Osun",
+    "place": "suburb"
+   }
+  },
+  {
+   "type": "node",
+   "id": 14161687529,
+   "lat": 6.5377715,
+   "lon": 3.2233622,
+   "tags": {
+    "name": "Akesan",
+    "place": "suburb"
+   }
+  },
+  {
+   "type": "node",
+   "id": 14162800564,
+   "lat": 6.4773283,
+   "lon": 3.3457731,
+   "tags": {
+    "name": "Orile Iganmu",
+    "place": "suburb"
+   }
+  },
+  {
+   "type": "node",
+   "id": 14165428102,
+   "lat": 6.4587943,
+   "lon": 3.3134047,
+   "tags": {
+    "name": "Mile 2",
+    "place": "town"
+   }
+  }
+ ]
+}

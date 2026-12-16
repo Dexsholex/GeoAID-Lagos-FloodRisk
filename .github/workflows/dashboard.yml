@@ -1,0 +1,45 @@
+# Publishes the web dashboard (site/) to GitHub Pages and refreshes its live
+# rainfall file (site/data/live.json) every 30 minutes. The map data in
+# site/data is built on a local machine with pipeline/build_static.py,
+# because it needs Earth Engine; this job only adds the live feed.
+name: Flood Watch dashboard
+
+on:
+  push:
+    branches: [main]
+    paths: ['site/**', 'pipeline/update_live.py', '.github/workflows/dashboard.yml']
+  schedule:
+    - cron: '7,37 * * * *'     # every 30 minutes (GitHub may start it a few minutes late)
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+
+concurrency:
+  group: pages
+  cancel-in-progress: true
+
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    environment:
+      name: github-pages
+      url: ${{ steps.deploy.outputs.page_url }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: pip install requests==2.32.3
+      - name: Fetch live rainfall
+        env:
+          EARTHDATA_TOKEN: ${{ secrets.EARTHDATA_TOKEN }}
+        run: python pipeline/update_live.py
+      - uses: actions/configure-pages@v5
+      - uses: actions/upload-pages-artifact@v3
+        with:
+          path: site
+      - id: deploy
+        uses: actions/deploy-pages@v4
