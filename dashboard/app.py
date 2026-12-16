@@ -362,8 +362,8 @@ FEATURE_PLAIN = {
         'low':  "the land is low-lying, so water collects here rather than draining away"
     },
     'distance_to_drainage': {
-        'high': "the area is far from any drainage channel",
-        'low':  "the area sits close to a canal or drainage channel that can overflow"
+        'high': "the area is far from open water such as the lagoon, creeks or ponds",
+        'low':  "the area sits close to open water such as the lagoon, creeks or ponds"
     },
     'soil_permeability': {
         'high': "the soil is sandy and absorbs water reasonably well",
@@ -475,14 +475,14 @@ now_str = f"{now_wat} WAT ({now_utc} UTC)"
 
 st.markdown(f"""
 <div class="geo-header">
-    <span class="geo-tag">GeoAID v1.0</span>
+    <span class="geo-tag">GeoAID v1.1</span>
     <span class="geo-tag amber">LAYER 1·2·3 ACTIVE</span>
     <span class="geo-tag {'red' if not gee_ready else ''}">
         <span class="livedot"></span>{'GEE CONNECTED' if gee_ready else 'GEE OFFLINE — CACHED DATA'}
     </span>
     <div class="geo-title">GeoAID // Amuwo Odofin Flood Intelligence</div>
     <div class="geo-subtitle">Geospatial AI-enabled Disaster Intelligence — Structural Susceptibility · Rainfall Activation · Exposure Assessment</div>
-    <div class="geo-subtitle" style="margin-top:6px;">Session time: {now_utc} · Random Forest (14 features) · Miva Open University MIT Project</div>
+    <div class="geo-subtitle" style="margin-top:6px;">Session time: {now_utc} · Random Forest (14 features) · Master of Information Technology project, Miva Open University</div>
 </div>
 """, unsafe_allow_html=True)
 
@@ -512,9 +512,9 @@ row2 = st.columns(2)
 cols = list(row1) + list(row2)
 
 metrics = [
-    (cols[0], "SPATIAL CV ROC-AUC", "0.642", "Random split 0.798 · screening use"),
+    (cols[0], "SPATIAL CV ROC-AUC", "0.642", "NDVI alone 0.638 · relative ranking only"),
     (cols[1], "POP. AT RISK", f"{at_risk_pop:,.0f}",
-     f"{at_risk_pop/total_pop*100:.1f}% of {total_pop:,.0f}"),
+     f"{at_risk_pop/total_pop*100:.1f}% of {total_pop:,.0f} on mapped cells"),
     (cols[2], "SCHOOLS EXPOSED", f"{schools_at_risk} / {len(schools_df)}",
      "High + Very High tier"),
     (cols[3], "HEALTH FACILITIES", f"{health_at_risk} / {len(health_df)}",
@@ -789,7 +789,7 @@ with tab3:
                  "greenery an area has. Places covered in concrete and rooftops, "
                  "with little vegetation, flood far more than places with open "
                  "ground and plants. After that, low-lying land and closeness to "
-                 "a drainage channel matter most.")
+                 "open water matter most.")
         st.info("Rainfall amount matters less than you might expect here. "
                 "That is because rainfall is roughly the same across the whole "
                 "LGA — what differs between one street and the next is the "
@@ -837,8 +837,9 @@ with tab4:
                           margin=dict(l=10,r=10,t=40,b=10))
     st.plotly_chart(pop_fig, use_container_width=True)
 
-    st.markdown(f"**{at_risk_pop:,.0f} people ({at_risk_pop/total_pop*100:.1f}%)** "
-                f"live in High or Very High flood risk zones across Amuwo Odofin LGA.")
+    st.markdown(f"**{at_risk_pop:,.0f} people ({at_risk_pop/total_pop*100:.1f}% of those living on mapped cells)** "
+                f"live in High or Very High flood risk zones across Amuwo Odofin LGA. "
+                f"The zones are the top half of a relative ranking, not a forecast.")
 
     st.markdown("---")
     ic1, ic2, ic3 = st.columns(3)

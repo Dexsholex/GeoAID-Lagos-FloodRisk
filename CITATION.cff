@@ -1,0 +1,30 @@
+cff-version: 1.2.0
+message: "If you use this code or its outputs, please cite it as below."
+title: "GeoAID: flood susceptibility and exposure mapping for Amuwo Odofin, Lagos"
+type: software
+authors:
+  - family-names: Oyinloye
+    given-names: Oluwasola Abdullahi
+    affiliation: Miva Open University
+    orcid: "https://orcid.org/0009-0003-4990-9944"
+repository-code: "https://github.com/Dexsholex/GeoAID-Lagos-FloodRisk"
+url: "https://geoaid-lagos-flood.streamlit.app"
+license: MIT
+keywords:
+  - flood susceptibility
+  - Sentinel-1
+  - Lagos
+  - Nigeria
+  - GeoAI
+  - spatial cross-validation
+references:
+  - type: dataset
+    title: "GeoAID Lagos flood susceptibility: flood inventory, features, models and revision tables (Amuwo Odofin, Lagos)"
+    authors:
+      - family-names: Oyinloye
+        given-names: Oluwasola Abdullahi
+        orcid: "https://orcid.org/0009-0003-4990-9944"
+    doi: "10.5281/zenodo.25294633"
+    publisher:
+      name: Zenodo
+    year: 2026

@@ -6,7 +6,9 @@ GeoAID is an open, reproducible flood susceptibility and disaster intelligence s
 
 **Live dashboard:** [geoaid-lagos-flood.streamlit.app](https://geoaid-lagos-flood.streamlit.app)
 
-Built as a Master of Information Technology (MIT) dissertation project, AI specialisation, at Miva Open University, and currently being developed into a peer-reviewed manuscript.
+**Data and models (Zenodo):** [10.5281/zenodo.25294633](https://doi.org/10.5281/zenodo.25294633) (reserved; the record opens once it is published)
+
+Built as a Master of Information Technology (MIT) dissertation project, AI specialisation, at Miva Open University, and developed into a manuscript now under review at *Discover Earth Observation*.
 
 ---
 
@@ -26,10 +28,11 @@ GeoAID is structured as three layers, each answering a distinct question:
 
 ## Key results
 
-- **Model:** Random Forest selected over Logistic Regression and XGBoost — 0.798 ROC-AUC, 0.755 recall (random 70:30 split, n = 2,652 test samples)
-- **Honest evaluation:** Under 5-fold spatial cross-validation (blocks held out, not random pixels), ROC-AUC falls to 0.642 — reported and explained, not concealed
+- **Spatial evaluation (the number to trust):** under 5×5 spatial block cross-validation (seed 42), ROC-AUC is 0.639 for Logistic Regression, 0.642 for Random Forest and 0.624 for XGBoost. A logistic model on NDVI alone reaches 0.638, so no model beats vegetation cover on its own, and the difference between Random Forest and Logistic Regression is not significant (Wilcoxon p = 0.175 over 50 folds).
+- **Random split:** Random Forest reaches 0.798 ROC-AUC on the random 70:30 split. That figure is inflated: 40.6% of samples share an identical feature vector with another sample, and test points sit next to training points. Removing duplicates does not change the spatial result.
+- **Scores are relative:** the training sample is close to 50:50 flood and non-flood, so the map ranks susceptibility in quartiles; it does not give flood probabilities.
 - **Explainability:** SHAP identifies vegetation cover (NDVI) as the dominant driver of flood susceptibility, independently confirmed by the model's own feature importance
-- **Exposure:** 229,402 residents (51.6% of the LGA's population), 16 of 35 schools, 55 of 102 health facilities, and 148 of 208 major roads fall within High or Very High risk zones
+- **Exposure (published map):** 229,402 residents fall in High or Very High zones, which is 61.1% of the 375,298 people living on mapped cells and 51.6% of the LGA total (444,564) from the NB09 WorldPop export; 16 of 35 schools, 55 of 102 health facilities and 148 of 208 major roads fall in the same zones. The December 2026 revision found that the NB09 export undercounts population (nearest-neighbour resampling); summed WorldPop gives 514,473 people in the LGA and 265,933 in High or Very High zones. See `revision/REVISION_RESULTS.md`.
 - **Data integrity:** An early SAR-derived flood inventory labelled 97.7% of the study area as flooded, and a second attempt placed its labels on lagoon and creek margins; both were diagnosed and corrected to a physically credible 5.18%, documented in full in `docs/methods_log.md` (with corrections from a December 2026 re-run)
 
 ## Repository structure
@@ -73,7 +76,7 @@ streamlit run dashboard/app.py
 ## Methodology summary
 
 1. **NB01–NB02** — Study area boundary (FAO GAUL) and terrain features (SRTM)
-2. **NB03–NB04b** — Climate, land cover, soil, drainage proximity, and antecedent rainfall
+2. **NB03–NB04b** — Climate, land cover, soil, distance to surface water (stored as `distance_to_drainage`; it is computed from JRC surface water, not a drainage network), and antecedent rainfall
 3. **NB05** — Flood inventory from Sentinel-1 SAR change detection across 4 verified Lagos flood events (2017–2022), with three-part masking to exclude permanent water
 4. **NB06** — Feature matrix assembly, resampled to a common 100m grid (8,839 labelled samples)
 5. **NB07** — Model training, comparison, and evaluation under both random and spatial cross-validation
@@ -125,6 +128,9 @@ NB05 and NB07 were restored in December 2026. The NB05 first committed here was 
 
 ## Known limitations
 
+- The flood labels come from Sentinel-1 change detection with a fixed 2.0 dB floor, which decided every flood pixel. At 1.5 dB or 3.0 dB the label map changes substantially (Jaccard 0.426 and 0.222), and spatial ROC-AUC moves by −0.03 to +0.04. No independent flood record was available to test the labels.
+- NDVI dominates every model. Part of that signal may come from how radar backscatter responds to moisture on vegetated ground, not only from flooding.
+- The Logistic Regression and Random Forest out-of-fold maps place the same pixel in the same class only 48.8% of the time.
 - Structural susceptibility is not a flood forecast. It classifies where terrain, land cover, and drainage conditions make flooding structurally more likely, not when a specific event will occur.
 - Two of the fourteen conditioning factors (CHIRPS rainfall, GPM IMERG) are coarser in resolution than the study area itself, limiting their spatial discriminative power, a contributing factor in the spatial cross-validation gap above.
 - The model is trained and validated for Amuwo Odofin LGA only. Transfer to other LGAs, particularly those with different flood mechanisms (riverine/inland vs. coastal/pluvial), has not yet been tested.
@@ -143,7 +149,7 @@ If referencing this work, please cite:
 
 > Oyinloye, O. A. (2026). *Development of a Geospatial Disaster Intelligence Framework for Urban Flood Risk Management.* MIT Dissertation, Department of Information Technology, School of Computing, Miva Open University, Abuja, Nigeria.
 
-A peer-reviewed manuscript based on this work is currently in preparation.
+The manuscript "Explainable Geospatial Artificial Intelligence for Mapping Urban Flood Risk in Lagos from Open Satellite Data" is under review at *Discover Earth Observation*. Data and models: Oyinloye, O. A. (2026). *GeoAID Lagos flood susceptibility: flood inventory, features, models and revision tables (Amuwo Odofin, Lagos)* [Data set]. Zenodo. https://doi.org/10.5281/zenodo.25294633
 
 ## License
 
