@@ -6,7 +6,7 @@ GeoAID is an open, reproducible flood susceptibility and disaster intelligence s
 
 **Live dashboard:** [geoaid-lagos-flood.streamlit.app](https://geoaid-lagos-flood.streamlit.app)
 
-**Data and models (Zenodo):** [10.5281/zenodo.25294633](https://doi.org/10.5281/zenodo.25294633)
+**Data and models:** https://doi.org/10.5281/zenodo.25294633
 
 Built as a Master of Information Technology (MIT) dissertation project, AI specialisation, at Miva Open University, and developed into a manuscript now under review at *Discover Earth Observation*.
 
@@ -22,7 +22,7 @@ GeoAID is structured as three layers, each answering a distinct question:
 
 | Layer | Question | Approach |
 |---|---|---|
-| **1. Structural Susceptibility** | Where is inherently flood-prone? | 14 satellite-derived conditioning factors → Random Forest classifier → 4-tier risk map |
+| **1. Structural Susceptibility** | Where is inherently flood-prone? | 14 satellite-derived conditioning factors → Logistic Regression, out-of-fold under 5×5 spatial block cross-validation → map of relative susceptibility in quartiles (`revision/data/oof_susceptibility_lr.tif`) |
 | **2. Dynamic Risk Activation** | Is that risk being activated right now? | Near-real-time rainfall (NASA GPM IMERG) compared against the structural risk map |
 | **3. Disaster Intelligence** | Who and what is exposed? | WorldPop + OpenStreetMap overlay → population, schools, health facilities, roads at risk |
 
