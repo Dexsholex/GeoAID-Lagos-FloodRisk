@@ -7,6 +7,7 @@ import pandas as pd
 import numpy as np
 import rasterio
 import folium
+import tempfile
 from streamlit_folium import st_folium
 import plotly.graph_objects as go
 import plotly.express as px
@@ -182,6 +183,8 @@ FIGURES_DIR = os.path.join(OUTPUTS_DIR, "figures")
 REV_DIR     = os.path.join(PROJECT_DIR, "revision")
 SITE_META   = os.path.join(PROJECT_DIR, "site", "data", "meta.json")
 LR_OOF      = os.path.join(REV_DIR, "data", "oof_susceptibility_lr.tif")
+RF_OOF      = os.path.join(REV_DIR, "data", "oof_susceptibility_rf.tif")
+RAIN_CACHE  = os.path.join(tempfile.gettempdir(), "geoaid_last_rainfall.json")
 
 @st.cache_data
 def load_meta():
@@ -201,6 +204,21 @@ def load_risk_raster():
     with rasterio.open(LR_OOF) as src:
         c = src.read(2)
         return np.where(c < 0, 0, c).astype(int), src.transform, src.bounds
+
+@st.cache_data
+def load_rf_raster():
+    # Random Forest out-of-fold map, shown only for comparison
+    with rasterio.open(RF_OOF) as src:
+        c = src.read(2)
+        return np.where(c < 0, 0, c).astype(int)
+
+@st.cache_data
+def load_wetland_mask():
+    # ESA WorldCover herbaceous wetland (90) or mangroves (95) in the lulc band:
+    # land cover with no training labels, so scores there are extrapolated
+    with rasterio.open(os.path.join(REV_DIR, "data", "aligned_feature_stack_100m.tif")) as src:
+        lulc = src.read(list(src.descriptions).index('lulc') + 1)
+    return np.isin(lulc, [90, 95])
 
 @st.cache_data
 def load_probability_raster():
@@ -299,8 +317,14 @@ def fetch_live_rainfall(gee_ready):
         latest_dt = datetime.fromtimestamp(latest_ms / 1000, tz=timezone.utc)
         lag_h = (datetime.now(timezone.utc) - latest_dt).total_seconds() / 3600
         last_wat = (latest_dt + timedelta(minutes=30) + timedelta(hours=1)).strftime('%Y-%m-%d %H:%M')
-        return {'r24': window_sum(24), 'r72': window_sum(72),
-                'last': last_wat, 'lag_h': lag_h}
+        out = {'r24': window_sum(24), 'r72': window_sum(72),
+               'last': last_wat, 'lag_h': lag_h}
+        try:
+            with open(RAIN_CACHE, 'w') as f:
+                json.dump(out, f)
+        except OSError:
+            pass
+        return out
     except Exception as e:
         print(f"[GeoAID] fetch_live_rainfall failed: {type(e).__name__}: {e}")
         return None
@@ -348,8 +372,8 @@ FEATURE_PLAIN = {
         'low':  "the land is low-lying, so water collects here rather than draining away"
     },
     'distance_to_drainage': {
-        'high': "the area is far from open water such as the lagoon, creeks or ponds",
-        'low':  "the area sits close to open water such as the lagoon, creeks or ponds"
+        'high': "the area is far from surface water such as the lagoon, creeks or ponds",
+        'low':  "the area sits close to surface water such as the lagoon, creeks or ponds"
     },
     'soil_permeability': {
         'high': "the soil is sandy and absorbs water reasonably well",
@@ -403,8 +427,18 @@ FEATURE_LABEL = {
     'curvature': 'the curvature of the ground', 'mean_annual_rainfall': 'yearly rainfall',
     'mean_rainy_days': 'the number of rainy days a year', 'extreme_rain_freq': 'how often very heavy rain falls',
     'ndvi': 'vegetation cover', 'soil_permeability': 'how well the soil drains',
-    'distance_to_drainage': 'the distance to open water',
+    'distance_to_drainage': 'the distance to surface water',
     'gpm_antecedent_rainfall': 'rain in the days before past storms',
+}
+
+DISPLAY_NAME = {
+    'elevation': 'Elevation', 'slope': 'Slope', 'aspect': 'Aspect',
+    'flow_accumulation': 'Flow accumulation', 'twi': 'Topographic wetness index',
+    'curvature': 'Curvature', 'mean_annual_rainfall': 'Mean annual rainfall',
+    'mean_rainy_days': 'Rainy days per year', 'extreme_rain_freq': 'Extreme rain frequency',
+    'lulc': 'Land cover', 'ndvi': 'NDVI (vegetation)', 'soil_permeability': 'Soil permeability',
+    'distance_to_drainage': 'Distance to surface water',
+    'gpm_antecedent_rainfall': 'GPM antecedent rainfall',
 }
 
 TIER_PLAIN = {
@@ -413,6 +447,8 @@ TIER_PLAIN = {
     3: ("High risk", "This spot is more flood-prone than most of the LGA (the second-highest quarter)."),
     4: ("Very high risk", "This spot is in the most flood-prone quarter of the mapped land in Amuwo Odofin."),
 }
+
+TIER_NAME = {1: 'Low', 2: 'Moderate', 3: 'High', 4: 'Very High'}
 
 TIER_ADVICE = {
     1: "No special precautions needed beyond normal rainy-season care.",
@@ -469,13 +505,10 @@ now_str = f"{now_wat} WAT ({now_utc} UTC)"
 st.markdown(f"""
 <div class="geo-header">
     <span class="geo-tag">GeoAID v1.1</span>
-    <span class="geo-tag amber">LAYER 1·2·3 ACTIVE</span>
-    <span class="geo-tag {'red' if not gee_ready else ''}">
-        <span class="livedot"></span>{'LIVE RAINFALL CONNECTED' if gee_ready else 'LIVE RAINFALL OFFLINE · SAVED MAP DATA SHOWN'}
-    </span>
+    <span class="geo-tag amber">LAYER 1·2·3 ACTIVE</span>{'<span class="geo-tag"><span class="livedot"></span>LIVE RAINFALL CONNECTED</span>' if gee_ready else ''}
     <div class="geo-title">GeoAID // Amuwo Odofin Flood Intelligence</div>
     <div class="geo-subtitle">Geospatial AI-enabled Disaster Intelligence — Structural Susceptibility · Rainfall Activation · Exposure Assessment</div>
-    <div class="geo-subtitle" style="margin-top:6px;">Session time: {now_utc} · Logistic Regression out-of-fold map (14 features) · Master of Information Technology project, Miva Open University</div>
+    <div class="geo-subtitle" style="margin-top:6px;">Session time: {now_utc} · Logistic Regression (14 factors), out-of-fold map · Master of Information Technology project, Miva Open University</div>
 </div>
 """, unsafe_allow_html=True)
 
@@ -505,15 +538,16 @@ row2 = st.columns(2)
 cols = list(row1) + list(row2)
 
 metrics = [
-    (cols[0], "SPATIAL CV ROC-AUC", "0.639", "Logistic Regression · NDVI alone 0.638"),
+    (cols[0], "SPATIAL CV ROC-AUC", "0.639", "NDVI alone 0.638 · relative ranking only"),
     (cols[1], "POP. ON HIGH + VERY HIGH", f"{at_risk_pop:,.0f}",
-     f"{at_risk_pop/mapped_pop*100:.1f}% of {mapped_pop:,.0f} on scored cells (WorldPop 2020)"),
+     f"{at_risk_pop/total_pop*100:.1f}% of {total_pop:,.0f} in the LGA "
+     f"({at_risk_pop/mapped_pop*100:.1f}% of people on mapped cells)"),
     (cols[2], "SCHOOLS EXPOSED", f"{schools_at_risk} / {len(schools_df)}",
      "High + Very High tier"),
     (cols[3], "HEALTH FACILITIES", f"{health_at_risk} / {len(health_df)}",
      "High + Very High tier"),
-    (cols[4], "ROADS EXPOSED", f"{roads_at_risk} / {len(roads_df)}",
-     "Access constraint risk"),
+    (cols[4], "MAJOR ROAD WAYS", f"{roads_at_risk} / {len(roads_df)}",
+     "High + Very High tier"),
 ]
 for col, label, val, sub in metrics:
     col.markdown(f"""
@@ -568,6 +602,15 @@ with tab1:
     plain = view_mode.startswith("Plain")
     feat_stack, feat_transform, feat_names = load_feature_stack()
 
+    map_choice = st.radio("MAP", ["Logistic Regression (out-of-fold)",
+                                  "Random Forest (out-of-fold), for comparison"], horizontal=True)
+    show_rf = map_choice.startswith("Random")
+    if show_rf:
+        st.caption("The two maps put 48.8% of cells in the same class. "
+                   "Clicking a spot still explains the Logistic Regression map.")
+    shown_tiers = load_rf_raster() if show_rf else risk_tiers
+    wet = load_wetland_mask()
+
     left, right = st.columns([2.3, 1])
 
     with left:
@@ -602,14 +645,28 @@ with tab1:
         palette = {1: (57, 255, 157), 2: (255, 180, 84),
                    3: (255, 140, 66), 4: (255, 92, 92)}
         for t, (r, g, b) in palette.items():
-            mask = risk_tiers == t
+            mask = shown_tiers == t
             rgba[mask] = [r, g, b, 165]
 
         folium.raster_layers.ImageOverlay(
             image=rgba,
             bounds=[[tier_bounds.bottom, tier_bounds.left],
                     [tier_bounds.top, tier_bounds.right]],
-            name="Flood risk zones", opacity=0.75
+            name="Relative susceptibility", opacity=0.75
+        ).add_to(m)
+
+        # wetland / mangrove cells: diagonal hatch drawn on a 6x finer image
+        k = 6
+        big = np.kron(wet, np.ones((k, k), dtype=bool))
+        yy, xx = np.indices(big.shape)
+        stripe = big & (((xx + yy) % k) == 0)
+        hatch = np.zeros((*big.shape, 4), dtype=np.uint8)
+        hatch[stripe] = [235, 240, 245, 230]
+        folium.raster_layers.ImageOverlay(
+            image=hatch,
+            bounds=[[tier_bounds.bottom, tier_bounds.left],
+                    [tier_bounds.top, tier_bounds.right]],
+            name="Wetland or mangrove (no training labels)", opacity=1
         ).add_to(m)
 
         # ── Infrastructure markers ────────────────────────────────────────
@@ -683,6 +740,8 @@ with tab1:
                         <div class="geo-metric-value" style="color:{colour};">{label}</div>
                         <div class="geo-metric-sub">{qlat:.5f}, {qlon:.5f}</div>
                     </div>""", unsafe_allow_html=True)
+                    if wet[row, col]:
+                        st.caption("Wetland or mangrove: no training labels here; scores are extrapolated.")
                     st.write("")
 
                     if plain:
@@ -695,37 +754,57 @@ with tab1:
                         st.markdown("**Top contributions (coefficient × standardised value)**")
                         for fname, val in top:
                             arrow = "↑" if val > 0 else "↓"
-                            st.write(f"`{fname}` {arrow} {val:+.4f}")
+                            st.write(f"{DISPLAY_NAME.get(fname, fname)} {arrow} {val:+.4f}")
                         st.caption(text)
         else:
             st.info("No location selected yet.")
 
         st.markdown("---")
-        st.markdown("**Legend**")
+        st.markdown("**Relative susceptibility (quartiles)**")
+        st.caption("Each class holds about a quarter of mapped land. "
+                   "This is a ranking, not a flood forecast.")
         for t in [4, 3, 2, 1]:
             st.markdown(f"""<div style="display:flex;align-items:center;margin-bottom:5px;">
                 <div style="width:13px;height:13px;background:{tier_hex[t]};
                 border-radius:2px;margin-right:8px;"></div>
-                <span style="color:#b3c2d1;font-size:13px;">{TIER_PLAIN[t][0]}</span>
+                <span style="color:#b3c2d1;font-size:13px;">{TIER_NAME[t]}</span>
                 </div>""", unsafe_allow_html=True)
+        st.markdown("""<div style="display:flex;align-items:center;margin-top:8px;">
+            <div style="width:13px;height:13px;border:1px solid #b3c2d1;margin-right:8px;
+            background:repeating-linear-gradient(45deg,#b3c2d1 0 1px,transparent 1px 4px);"></div>
+            <span style="color:#b3c2d1;font-size:13px;">Wetland or mangrove (WorldCover 90/95)</span>
+            </div>""", unsafe_allow_html=True)
+        st.caption("No training labels here; scores are extrapolated.")
         
         
         
         
 # ── TAB 2: LIVE RAINFALL ACTIVATION (LAYER 2) ────────────────────────────────
 with tab2:
-    st.markdown("### Prototype alert, not a flood forecast")
+    st.markdown("### Prototype rainfall alert")
+    st.markdown("**Prototype rainfall alert: LGA-mean GPM IMERG rainfall ≥ 50 mm in 24 h. "
+                "Not a flood forecast; tested on four past events only.**")
     st.caption("Connects the static structural susceptibility map to current rainfall "
                "conditions via NASA GPM IMERG. The data is half-hourly, but it reaches "
                "Earth Engine with a delay of several hours to about a day.")
 
     rainfall = fetch_live_rainfall(gee_ready)
 
+    if rainfall is None and os.path.exists(RAIN_CACHE):
+        with open(RAIN_CACHE) as f:
+            rainfall = json.load(f)
+        st.markdown('<div style="background:#2a313b;color:#c9d3dd;padding:10px 14px;'
+                    'border-radius:6px;font-size:14px;">Live rainfall unavailable; showing '
+                    f'the last cached values (up to {rainfall["last"]} WAT).</div>',
+                    unsafe_allow_html=True)
+        st.write("")
     if rainfall is None:
-        st.warning("Live rainfall could not be retrieved just now, so no rainfall "
-                   "total is shown. The map and exposure figures are from saved files "
-                   "and are unaffected.")
-        r24, r72 = 0.0, 0.0
+        st.markdown('<div style="background:#2a313b;color:#c9d3dd;padding:10px 14px;'
+                    'border-radius:6px;font-size:14px;">Live rainfall unavailable, and no '
+                    'cached values are held yet. The map and exposure figures are unaffected.</div>',
+                    unsafe_allow_html=True)
+        st.write("")
+        r24 = r72 = None
     else:
         r24, r72 = rainfall['r24'], rainfall['r72']
         if rainfall.get('last'):
@@ -733,33 +812,32 @@ with tab2:
                        f"GPM IMERG data in Earth Engine ({rainfall['lag_h']:.0f} h behind real time).")
 
     THRESHOLD_24H = 50.0
-    activated = r24 >= THRESHOLD_24H
+    has_data = r24 is not None
+    activated = has_data and r24 >= THRESHOLD_24H
+    mm = lambda v: f"{v:.1f} mm" if v is not None else "no data"
 
     a1, a2, a3 = st.columns(3)
     a1.markdown(f"""<div class="geo-metric"><div class="geo-metric-label">24HR RAINFALL</div>
-        <div class="geo-metric-value">{r24:.1f} mm</div>
+        <div class="geo-metric-value">{mm(r24)}</div>
         <div class="geo-metric-sub">Threshold: {THRESHOLD_24H:.0f}mm</div></div>""", unsafe_allow_html=True)
     a2.markdown(f"""<div class="geo-metric"><div class="geo-metric-label">72HR ACCUMULATION</div>
-        <div class="geo-metric-value">{r72:.1f} mm</div>
+        <div class="geo-metric-value">{mm(r72)}</div>
         <div class="geo-metric-sub">Antecedent saturation proxy</div></div>""", unsafe_allow_html=True)
-    status_color = "#ff5c5c" if activated else "#39ff9d"
-    status_text = "ACTIVATED" if activated else "NOMINAL"
+    status_color = "#ff5c5c" if activated else "#39ff9d" if has_data else "#6b7785"
+    status_text = "ACTIVATED" if activated else "NOMINAL" if has_data else "NO DATA"
     a3.markdown(f"""<div class="geo-metric" style="border-color:{status_color};">
         <div class="geo-metric-label">ACTIVATION STATE</div>
         <div class="geo-metric-value" style="color:{status_color};">{status_text}</div>
-        <div class="geo-metric-sub">High/Very High zones {'flagged' if activated else 'quiet'}</div></div>""",
+        <div class="geo-metric-sub">High/Very High zones {'flagged' if activated else 'quiet' if has_data else 'not checked'}</div></div>""",
         unsafe_allow_html=True)
 
     st.write("")
     if activated:
         st.error(f"🚨 Structurally High/Very High risk zones are currently under active "
                  f"rainfall forcing ({r24:.1f}mm in 24hrs). Recommend field verification.")
-    else:
+    elif has_data:
         st.success("✓ No active rainfall forcing detected on structural risk zones.")
 
-    st.caption("Prototype alert, not a flood forecast. It compares recent rainfall with a "
-               "fixed 50 mm in 24 hours level. The level fired before all four mapped floods, "
-               "but it has not been tested against a record of flood and non-flood days.")
     
     
     
@@ -774,7 +852,7 @@ with tab3:
                  "greenery an area has. Places covered in concrete and rooftops, "
                  "with little vegetation, flood far more than places with open "
                  "ground and plants. After that, low-lying land and closeness to "
-                 "open water matter most.")
+                 "surface water matter most.")
         st.info("Rainfall amount matters less than you might expect here. "
                 "That is because rainfall is roughly the same across the whole "
                 "LGA — what differs between one street and the next is the "
@@ -784,9 +862,11 @@ with tab3:
         st.caption("Change in log-odds per standard deviation of each layer, with 95% "
                    "confidence intervals. Negative: higher values lower the score.")
 
-        cd = coef_df.assign(order=coef_df.coef_per_SD.abs()).sort_values('order')
+        cd = coef_df.assign(order=coef_df.coef_per_SD.abs(),
+                            Feature=coef_df.Feature.map(lambda f: DISPLAY_NAME.get(f, f))).sort_values('order')
         fig = px.bar(cd, x='coef_per_SD', y='Feature', orientation='h', template="plotly_dark",
-                     error_x=cd.CI95_high - cd.coef_per_SD, error_x_minus=cd.coef_per_SD - cd.CI95_low)
+                     error_x=cd.CI95_high - cd.coef_per_SD, error_x_minus=cd.coef_per_SD - cd.CI95_low,
+                     labels={'coef_per_SD': 'Change in log-odds per standard deviation', 'Feature': ''})
         fig.update_traces(marker_color='#5ccfe6')
         fig.update_layout(height=460, paper_bgcolor='#10161f',
                           plot_bgcolor='#10161f',
@@ -827,17 +907,19 @@ with tab4:
                 f"These classes are the top half of a relative ranking, not a forecast.")
 
     st.markdown("---")
-    ic1, ic2, ic3 = st.columns(3)
-    with ic1:
-        st.markdown("**Schools by tier**")
-        st.dataframe(schools_df['risk_label'].value_counts(), use_container_width=True)
-    with ic2:
-        st.markdown("**Health facilities by tier**")
-        st.dataframe(health_df['risk_label'].value_counts(), use_container_width=True)
-    with ic3:
-        st.markdown("**Major roads by tier**")
-        st.dataframe(roads_df['risk_label'].value_counts(), use_container_width=True)
+    order = ['Low', 'Moderate', 'High', 'Very High', 'Not scored']
+    bar_cols = ['#39ff9d', '#ffb454', '#ff8c42', '#ff5c5c', '#6b7785']
+    for col, (title, df) in zip(st.columns(3), [("Schools", schools_df),
+                                                 ("Health facilities", health_df),
+                                                 ("Major road ways", roads_df)]):
+        vc = df['risk_label'].value_counts().reindex(order, fill_value=0)
+        f = go.Figure(go.Bar(x=order, y=vc.values, marker_color=bar_cols,
+                             text=vc.values, textposition='outside'))
+        f.update_layout(template="plotly_dark", height=300, paper_bgcolor='#10161f',
+                        plot_bgcolor='#10161f', margin=dict(l=10, r=10, t=40, b=10),
+                        title=f"{title} by class (n = {len(df)})",
+                        yaxis_range=[0, vc.max() * 1.2])
+        col.plotly_chart(f, use_container_width=True)
+    st.caption("Facilities and major-road ways from OpenStreetMap (NB09 export), each placed in "
+               "the class of the cell it falls in; a road way is placed by its centre point.")
 
-    infra_map_path = os.path.join(FIGURES_DIR, "infrastructure_risk_map.png")
-    if os.path.exists(infra_map_path):
-        st.image(infra_map_path, caption="Infrastructure exposure map")

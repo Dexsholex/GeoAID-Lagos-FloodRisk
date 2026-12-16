@@ -1,0 +1,9 @@
+Map,Item,unit,total,NoData,Low,Moderate,High,Very High,High+Very High
+OOF Logistic Regression,Schools,count,34.0,8.0,0.0,3.0,12.0,11.0,23.0
+OOF Logistic Regression,Health facilities,count,102.0,10.0,0.0,8.0,14.0,70.0,84.0
+OOF Logistic Regression,"Major roads (ways, class at midpoint)",count,238.0,31.0,3.0,13.0,51.0,140.0,191.0
+OOF Logistic Regression,Major roads (length),km,125.87,8.18,1.64,13.59,37.45,65.01,102.46000000000001
+OOF Random Forest,Schools,count,34.0,8.0,0.0,8.0,10.0,8.0,18.0
+OOF Random Forest,Health facilities,count,102.0,10.0,2.0,24.0,35.0,31.0,66.0
+OOF Random Forest,"Major roads (ways, class at midpoint)",count,238.0,31.0,2.0,32.0,79.0,94.0,173.0
+OOF Random Forest,Major roads (length),km,125.87,8.18,2.43,24.01,44.58,46.67,91.25
