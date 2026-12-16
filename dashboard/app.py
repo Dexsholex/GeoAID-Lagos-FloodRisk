@@ -258,47 +258,64 @@ def load_explainer():
 def load_shap_importance():
     return pd.read_csv(os.path.join(OUTPUTS_DIR, "shap_importance.csv"))
 
-@st.cache_resource
+GPM_COLLECTION = "NASA/GPM_L3/IMERG_V07"   # half-hourly, precipitation in mm/hr
+
+
 def init_gee():
-    try:
-        email = st.secrets["gee_service_account"]["client_email"]
-        key_json = st.secrets["gee_service_account"]["private_key_json"]
-        credentials = ee.ServiceAccountCredentials(email, key_data=key_json)
-        ee.Initialize(credentials)
+    """Connect to Earth Engine with the service account in Streamlit secrets.
+
+    Only a success is cached. A failed attempt is retried on the next page
+    load, so one bad start does not leave the app offline until a reboot.
+    """
+    if st.session_state.get("gee_ready"):
         return True
-    except Exception:
+    try:
+        sa = st.secrets["gee_service_account"]
+        key_json = sa["private_key_json"]
+        project = sa.get("project") or json.loads(key_json).get("project_id")
+        credentials = ee.ServiceAccountCredentials(sa["client_email"], key_data=key_json)
+        ee.Initialize(credentials, project=project)
+        st.session_state["gee_ready"] = True
+        return True
+    except Exception as e:
+        print(f"[GeoAID] Earth Engine init failed: {type(e).__name__}: {e}")
         return False
 
+
 @st.cache_data(ttl=1800)  # refresh every 30 min
-def fetch_live_rainfall(gee_ready):   # ← no leading underscore
-    """Pulls 24hr and 72hr GPM IMERG rainfall for Amuwo Odofin — Layer 2 activation."""
-    if not gee_ready:   # ← match the new name here too
+def fetch_live_rainfall(gee_ready):
+    """24 h and 72 h GPM IMERG rainfall over Amuwo Odofin (Layer 2 activation).
+
+    IMERG reaches Earth Engine hours to more than a day after it falls, so
+    the windows end at the newest image available, not at the clock time.
+    Windows ending "now" would usually contain no images and read 0 mm
+    even after heavy rain.
+    """
+    if not gee_ready:
         return None
     try:
-        amuwo = ee.FeatureCollection("FAO/GAUL/2015/level2") \
-                  .filter(ee.Filter.eq('ADM0_NAME', 'Nigeria')) \
-                  .filter(ee.Filter.eq('ADM1_NAME', 'Lagos')) \
-                  .filter(ee.Filter.stringContains('ADM2_NAME', 'Amuwo Odofin'))
-        geom = amuwo.geometry()
-        now = ee.Date(datetime.now(timezone.utc).isoformat())
+        geom = ee.FeatureCollection(load_boundary()).geometry()
+        gpm = ee.ImageCollection(GPM_COLLECTION).filterBounds(geom)
+        latest = gpm.sort('system:time_start', False).first()
+        latest_ms = ee.Number(latest.get('system:time_start')).getInfo()
+        end = ee.Date(latest_ms).advance(30, 'minute')   # end of the last half-hour
 
         def window_sum(hours):
-            start = now.advance(-hours, 'hour')
-            img = ee.ImageCollection("NASA/GPM_L3/IMERG_V07") \
-                    .filterBounds(geom).filterDate(start, now) \
-                    .select('precipitation').sum().multiply(0.5)
+            win = gpm.filterDate(end.advance(-hours, 'hour'), end).select('precipitation')
+            if win.size().getInfo() == 0:   # an empty sum has no bands and errors
+                return 0.0
+            img = win.sum().multiply(0.5)   # mm/hr x 0.5 h
             val = img.reduceRegion(ee.Reducer.mean(), geom, 500,
-                                    bestEffort=True).getInfo()
+                                   bestEffort=True).getInfo()
             return val.get('precipitation', 0.0) or 0.0
 
-        latest = ee.ImageCollection("NASA/GPM_L3/IMERG_V07") \
-                   .filterBounds(geom).sort('system:time_start', False).first()
-        last_ts = ee.Date(latest.get('system:time_start')) \
-                    .format('YYYY-MM-dd HH:mm', 'Africa/Lagos').getInfo()
-
-        return {'r24': window_sum(24), 'r72': window_sum(72), 'last': last_ts}
+        latest_dt = datetime.fromtimestamp(latest_ms / 1000, tz=timezone.utc)
+        lag_h = (datetime.now(timezone.utc) - latest_dt).total_seconds() / 3600
+        last_wat = (latest_dt + timedelta(minutes=30) + timedelta(hours=1)).strftime('%Y-%m-%d %H:%M')
+        return {'r24': window_sum(24), 'r72': window_sum(72),
+                'last': last_wat, 'lag_h': lag_h}
     except Exception as e:
-        print(f"[GeoAID DEBUG] fetch_live_rainfall failed: {type(e).__name__}: {e}")
+        print(f"[GeoAID] fetch_live_rainfall failed: {type(e).__name__}: {e}")
         return None
 
 
@@ -714,7 +731,8 @@ with tab1:
 with tab2:
     st.markdown("### Dynamic Risk Activation")
     st.caption("Connects the static structural susceptibility map to current rainfall "
-               "conditions via NASA GPM IMERG — updated every 30 minutes globally.")
+               "conditions via NASA GPM IMERG. The data is half-hourly, but it reaches "
+               "Earth Engine with a delay of several hours to about a day.")
 
     rainfall = fetch_live_rainfall(gee_ready)
 
@@ -726,7 +744,8 @@ with tab2:
     else:
         r24, r72 = rainfall['r24'], rainfall['r72']
         if rainfall.get('last'):
-            st.caption(f"GPM IMERG last observation: {rainfall['last']} WAT")
+            st.caption(f"Totals for the 24 h and 72 h up to {rainfall['last']} WAT, the newest "
+                       f"GPM IMERG data in Earth Engine ({rainfall['lag_h']:.0f} h behind real time).")
 
     THRESHOLD_24H = 50.0
     activated = r24 >= THRESHOLD_24H
